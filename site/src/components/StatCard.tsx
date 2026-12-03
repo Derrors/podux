@@ -28,29 +28,31 @@ export function StatCard({
   };
   return (
     <Card className="stat-card" size="2">
-      <Flex justify="between" align="start" gap="2">
-        <Text size="2" color="gray" className="min-w-0">
-          {title}
-        </Text>
-        <span
-          className="stat-card__icon"
-          style={{ color: colorMap[color].ink, background: colorMap[color].background }}
-        >
-          {icon}
-        </span>
-      </Flex>
-      <Box mt="2" className="min-w-0">
-        <Skeleton loading={loading}>
-          <Text as="div" size="6" weight="bold" className="stat-card__value">
-            {value}
+      <div className="stat-card__inner">
+        <Flex justify="between" align="start" gap="2">
+          <Text size="2" color="gray" className="stat-card__title min-w-0">
+            {title}
           </Text>
-        </Skeleton>
-      </Box>
-      {subtitle && (
-        <Text as="div" size="1" color="gray" mt="2" className="stat-card__subtitle">
-          <Skeleton loading={loading}>{subtitle}</Skeleton>
-        </Text>
-      )}
+          <span
+            className="stat-card__icon"
+            style={{ color: colorMap[color].ink, background: colorMap[color].background }}
+          >
+            {icon}
+          </span>
+        </Flex>
+        <Box mt="2" className="min-w-0">
+          <Skeleton loading={loading}>
+            <Text as="div" size="6" weight="bold" className="stat-card__value">
+              {value}
+            </Text>
+          </Skeleton>
+        </Box>
+        {subtitle && (
+          <Text as="div" size="1" color="gray" mt="1" className="stat-card__subtitle">
+            <Skeleton loading={loading}>{subtitle}</Skeleton>
+          </Text>
+        )}
+      </div>
     </Card>
   );
 }

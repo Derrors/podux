@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Flex, Text } from "@radix-ui/themes";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   AreaChart,
@@ -14,35 +14,38 @@ import {
 } from "recharts";
 import type { ProbePoint } from "../types/server";
 import { parseProbeTime } from "../lib/probe";
+import { formatClockTime } from "../lib/format";
 
 interface ChartPoint {
   time: string;
+  fullTime: string;
   ms: number;
 }
 
 function toChartPoints(points: ProbePoint[]): ChartPoint[] {
   return points
     .filter((p) => p.val >= 0)
-    .map((p) => ({
-      time: parseProbeTime(p.t).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }),
-      ms: Math.round(p.val),
-    }));
+    .map((p) => {
+      const date = parseProbeTime(p.t);
+      return {
+        time: formatClockTime(date, false),
+        fullTime: formatClockTime(date, true),
+        ms: Math.round(p.val),
+      };
+    });
 }
 
 // ── Custom tooltip ────────────────────────────────────────────────────────────
 
 interface CustomTooltipProps {
   active?: boolean;
-  payload?: { value: number }[];
+  payload?: { value: number; payload?: ChartPoint }[];
   label?: string;
 }
 
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
+  const displayLabel = payload[0]?.payload?.fullTime ?? label;
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.92, y: -4 }}
@@ -56,14 +59,12 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
         boxShadow: "0 8px 24px rgba(0,0,0,0.14)",
       }}
     >
-      <Text size="1" color="gray">{label}</Text>
+      <Text size="1" color="gray" style={{ fontVariantNumeric: "tabular-nums" }}>{displayLabel}</Text>
       <Flex align="center" gap="2" mt="1">
-        <motion.div
-          animate={{ scale: [1, 1.3, 1] }}
-          transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
+        <div
           style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--green-9)" }}
         />
-        <Text size="2" weight="bold">{payload[0].value}ms</Text>
+        <Text size="2" weight="bold" style={{ fontVariantNumeric: "tabular-nums" }}>{payload[0].value}ms</Text>
       </Flex>
     </motion.div>
   );
@@ -76,24 +77,27 @@ interface DotProps {
   cy?: number;
   index?: number;
   dataLength: number;
+  reducedMotion?: boolean;
 }
 
-function PulsingDot({ cx = 0, cy = 0, index = 0, dataLength }: DotProps) {
+function PulsingDot({ cx = 0, cy = 0, index = 0, dataLength, reducedMotion }: DotProps) {
   if (index !== dataLength - 1) return null;
   return (
     <g>
       <circle cx={cx} cy={cy} r={4} fill="var(--green-9)" />
-      <circle cx={cx} cy={cy} r={4} fill="var(--green-9)" opacity={0.5}>
-        <animate attributeName="r" from="4" to="14" dur="1.6s" repeatCount="indefinite" />
-        <animate attributeName="opacity" from="0.5" to="0" dur="1.6s" repeatCount="indefinite" />
-      </circle>
+      {!reducedMotion && (
+        <circle cx={cx} cy={cy} r={4} fill="var(--green-9)" opacity={0.5}>
+          <animate attributeName="r" from="4" to="14" dur="1.6s" repeatCount="indefinite" />
+          <animate attributeName="opacity" from="0.5" to="0" dur="1.6s" repeatCount="indefinite" />
+        </circle>
+      )}
     </g>
   );
 }
 
 // ── Skeleton loader ───────────────────────────────────────────────────────────
 
-function ChartSkeleton() {
+function ChartSkeleton({ reducedMotion }: { reducedMotion?: boolean }) {
   // Fake wave path to mimic a latency curve
   const path = "M0,60 C20,55 40,70 60,50 C80,30 100,65 120,45 C140,25 160,55 180,40 C200,25 220,50 240,35 C260,20 280,45 300,30 C320,15 340,40 360,25";
   return (
@@ -103,14 +107,16 @@ function ChartSkeleton() {
           <stop offset="0%" stopColor="var(--gray-3)" />
           <stop offset="40%" stopColor="var(--gray-5)" />
           <stop offset="100%" stopColor="var(--gray-3)" />
-          <animateTransform
-            attributeName="gradientTransform"
-            type="translate"
-            from="-1 0"
-            to="2 0"
-            dur="1.4s"
-            repeatCount="indefinite"
-          />
+          {!reducedMotion && (
+            <animateTransform
+              attributeName="gradientTransform"
+              type="translate"
+              from="-1 0"
+              to="2 0"
+              dur="1.4s"
+              repeatCount="indefinite"
+            />
+          )}
         </linearGradient>
         <clipPath id="skeletonClip">
           <rect x="0" y="0" width="100%" height="100%" />
@@ -146,6 +152,7 @@ interface LatencyChartProps {
 
 export function LatencyChart({ points, loading }: LatencyChartProps) {
   const { t } = useTranslation();
+  const reducedMotion = Boolean(useReducedMotion());
   const data = useMemo(() => toChartPoints(points), [points]);
   // Remount (and replay the reveal animation) only when the data actually changed,
   // not on every poll that returns the same points.
@@ -166,7 +173,7 @@ export function LatencyChart({ points, loading }: LatencyChartProps) {
             transition={{ duration: 0.25 }}
             style={{ position: "absolute", inset: 0 }}
           >
-            <ChartSkeleton />
+            <ChartSkeleton reducedMotion={reducedMotion} />
           </motion.div>
         ) : isEmpty ? (
           <motion.div
@@ -180,13 +187,13 @@ export function LatencyChart({ points, loading }: LatencyChartProps) {
         ) : (
           <motion.div
             key={`chart-${dataKey}`}
-            initial={{ opacity: 0, clipPath: "inset(0 100% 0 0)" }}
+            initial={{ opacity: 0, clipPath: reducedMotion ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
             animate={{ opacity: 1, clipPath: "inset(0 0% 0 0)" }}
-            transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
             style={{ position: "absolute", inset: 0 }}
           >
             <ResponsiveContainer width="100%" height={180}>
-              <AreaChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+              <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="latencyGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--green-9)" stopOpacity={0.28} />
@@ -198,14 +205,14 @@ export function LatencyChart({ points, loading }: LatencyChartProps) {
 
                 <XAxis
                   dataKey="time"
-                  tick={{ fontSize: 11, fill: "var(--gray-9)" }}
+                  tick={{ fontSize: 11, fill: "var(--gray-11)" }}
                   tickLine={false}
                   axisLine={false}
                   interval="preserveStartEnd"
                 />
 
                 <YAxis
-                  tick={{ fontSize: 11, fill: "var(--gray-9)" }}
+                  tick={{ fontSize: 11, fill: "var(--gray-11)" }}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v) => `${v}ms`}
@@ -230,6 +237,7 @@ export function LatencyChart({ points, loading }: LatencyChartProps) {
                       cy={props.cy}
                       index={props.index}
                       dataLength={data.length}
+                      reducedMotion={reducedMotion}
                     />
                   )}
                   activeDot={{
@@ -238,7 +246,7 @@ export function LatencyChart({ points, loading }: LatencyChartProps) {
                     stroke: "var(--color-panel-solid)",
                     strokeWidth: 2,
                   }}
-                  isAnimationActive={true}
+                  isAnimationActive={!reducedMotion}
                   animationDuration={900}
                   animationEasing="ease-out"
                 />

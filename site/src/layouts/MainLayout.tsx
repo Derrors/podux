@@ -329,9 +329,13 @@ export function MainLayout({ children }: { children: ReactNode }) {
         </main>
         {!isMobile && (
           <footer className="console-footer">
-            <Text size="1" color="gray">
-              Podux {appVersion && `v${appVersion}`}
-            </Text>
+            {!isWide ? (
+              <Text size="1" color="gray">
+                Podux {appVersion && `v${appVersion}`}
+              </Text>
+            ) : (
+              <span />
+            )}
             <a href="https://github.com/Derrors/podux" target="_blank" rel="noopener noreferrer">
               <Icon icon="lucide:github" width="14" height="14" />
               GitHub

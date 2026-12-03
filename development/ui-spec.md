@@ -15,9 +15,9 @@ The application under `site/` uses React 19, TypeScript, Vite 7, Radix Themes, T
 | Category | Current contract |
 | --- | --- |
 | Brand | Radix `--accent-*` / blue (`accentColor="blue"`); solid blue active sidebar pill with `--accent-contrast` text |
-| Surfaces | Cool airy canvas (`color-mix` of `--gray-2` and `--blue-2`), pure `--color-panel-solid` sidebar and panels, hairline `--gray-4` borders |
-| Status | Green for online/running, red for enabled-but-offline or failed probes, gray for deliberately stopped/disabled or unknown states; always pair color with text/icon |
-| Text | Radix `Text`/`Heading` sizes; page headings size 6, sections size 3; long names and endpoints wrap |
+| Surfaces | Cool airy canvas (`color-mix` of `--gray-2` and `--blue-2`) in light mode, `--gray-1` canvas with `--gray-2` panels and `--gray-5` borders in dark mode; pure `--color-panel-solid` sidebar and panels in light mode with hairline `--gray-4` borders |
+| Status | Green for online/running, red for enabled-but-offline, failed probes or unreachable running servers, amber for elevated reachable latency (`100–249ms`), gray for deliberately stopped/disabled or unknown states; always pair color with text/icon |
+| Text | Radix `Text`/`Heading` sizes with ≥1.5 leading on `size="1"` captions, deepened light-mode soft badge/button ink and readable placeholder opacity for AA legibility; `16px` input font-size at ≤760px to prevent iOS focus zoom; page headings size 6, sections size 3; long names and endpoints wrap |
 | Spacing | Radix scales; 16–32px page gutter (16px on phones), 10–20px grid gaps |
 | Structural width | `--console-sidebar-width: 228px` (76px collapsed); `--console-content-width: 1600px`; forms at most 920px |
 | Cards | Use Radix surface-card variables for one border, not an extra border stacked over the component pseudo-border; avoid repeated decorative shadows |
@@ -36,7 +36,7 @@ Reuse [MainLayout.tsx](../site/src/layouts/MainLayout.tsx):
 - Navigation uses path-prefix ownership, so server details/forms/logs retain the Servers active state. A skip link targets the semantic `<main>`.
 - Account, theme, language, updates and sidebar buttons must be actual keyboard-operable buttons/links with translated accessible names. The account identity is inside the menu, not a wide email competing with page content.
 
-[PageHeader](../site/src/components/PageHeader.tsx) consistently groups page title and actions without header subtitles; the sidebar brand displays only the logo and Podux name without a tagline. On phones, actions move to their own wrapping row. [SectionHeading](../site/src/components/SectionHeading.tsx) uses a quiet accent icon and a semantic section heading, not a gradient block.
+[PageHeader](../site/src/components/PageHeader.tsx) consistently groups page title and actions without header subtitles; the sidebar brand displays only the logo and Podux name without a tagline. On phones, actions move to their own wrapping row. [SectionHeading](../site/src/components/SectionHeading.tsx) uses a quiet accent icon and a semantic section heading inside forms (server/proxy/visitor); dashboard, detail and list cards use plain-text section headings without decorative leading icons.
 
 ## Dashboard and Topology
 
@@ -62,7 +62,7 @@ Today's traffic is explicitly the frps server totals from configured dashboards,
 
 The resource patterns live in [ServersPage.view.tsx](../site/src/pages/Servers/ServersPage.view.tsx), [ProxiesPage.view.tsx](../site/src/pages/Proxies/ProxiesPage.view.tsx) and [VisitorsPage.view.tsx](../site/src/pages/Visitors/VisitorsPage.view.tsx):
 
-- Desktop tables; real resource cards at ≤760px. Render the appropriate structure rather than keeping two hidden sets of controls/dialogs mounted.
+- Desktop tables; real resource cards at ≤760px (and a 2-column card grid for the wide 8-column Proxies list across 761–1199px tablet viewports so columns never clip). Render the appropriate structure rather than keeping two hidden sets of controls/dialogs mounted.
 - Server name/address/port form one identity; proxy protocol joins its name, and public endpoint/local address form one mapping. IPv6 literals are bracketed by [formatEndpoint](../site/src/lib/endpoints.ts).
 - Reuse `ResourceListToolbar`, `SearchField`, `RefreshButton`, `PaginationBar` and `ConfirmDeleteDialog`. Secondary/destructive actions use [MoreActions](../site/src/components/MoreActions.tsx), accessible without hover. Filtered zero results offer clearing filters, not first-install creation instructions.
 - Proxy batch selection works on the visible page on both desktop and phone, with a visible selection toolbar. Disable competing actions while a batch is executing. Selection belongs to **page + search + filter**, not the whole installation.
@@ -91,7 +91,7 @@ The proxy form's translated positive “External reachability probe” switch ap
 
 ## Settings, Charts, and Accessibility
 
-[SettingsPage.view.tsx](../site/src/pages/Settings/SettingsPage.view.tsx) keeps URL-owned selection; [SettingsPage.css](../site/src/pages/Settings/SettingsPage.css) scopes the 220px section sidebar, which becomes an internally scrolling horizontal row at ≤760px. Content `min-width: 0` keeps wide API tables from widening the page. Avoid global `.nav-item` overrides and `!important`.
+[SettingsPage.view.tsx](../site/src/pages/Settings/SettingsPage.view.tsx) keeps URL-owned selection; [SettingsPage.css](../site/src/pages/Settings/SettingsPage.css) scopes the 220px section sidebar, which becomes an internally scrolling horizontal row with a right-edge scroll cue at ≤760px. Form-heavy settings sections cap line length (`max-width: 680px`), while backup and API-key tables switch to mobile cards at ≤760px so actions never clip. Content `min-width: 0` keeps wide API tables from widening the page. Avoid global `.nav-item` overrides and `!important`.
 
 - [TrafficDialog](../site/src/components/TrafficDialog.tsx) retains validated fixed series colors `#0090ff`/`#ef5f00`, legend, tooltips and table. Newly added categorical palettes require validation for both theme surfaces and color-vision deficiencies.
 - [LatencyChart](../site/src/components/LatencyChart.tsx) retains a non-negative left margin and `YAxis width="auto"`. Check actual SVG tick bounds with 280ms, 1200ms and 12000ms, after refresh, at 320px and desktop in both themes. Preserve normal reveal clipping when motion is enabled.

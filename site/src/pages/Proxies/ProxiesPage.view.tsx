@@ -1,5 +1,16 @@
 import { Icon } from "@iconify/react/offline";
-import { Badge, Button, Card, Checkbox, Flex, Select, Table, Text } from "@radix-ui/themes";
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Flex,
+  IconButton,
+  Popover,
+  Select,
+  Table,
+  Text,
+} from "@radix-ui/themes";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -87,11 +98,19 @@ export function ProxiesView({
   const navigate = useNavigate();
   const mounted = useDelayedMount();
   const mobile = useMediaQuery("(max-width: 760px)");
+  const compactList = useMediaQuery("(max-width: 1199px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
   const pending = useRef(new Set<string>());
   const allSelected = proxies.length > 0 && proxies.every((proxy) => selected.has(proxy.id));
+  const activeFilterCount = [
+    filters.serverId !== "all",
+    filters.type !== "all",
+    filters.state !== "all",
+  ].filter(Boolean).length;
+  const showFilterSelects = !mobile || filtersOpen;
   const handleToggle = async (proxy: Proxy) => {
     if (batchBusy || pending.current.has(proxy.id)) return;
     pending.current.add(proxy.id);
@@ -108,6 +127,11 @@ export function ProxiesView({
       name={proxy.name ?? proxy.id}
       disabled={batchBusy || togglingIds.has(proxy.id)}
       actions={[
+        {
+          label: proxy.status === "enabled" ? t("proxy.disableAction") : t("proxy.enableAction"),
+          icon: proxy.status === "enabled" ? "lucide:power-off" : "lucide:power",
+          onSelect: () => void handleToggle(proxy),
+        },
         {
           label: t("common.edit"),
           icon: "lucide:pencil",
@@ -149,21 +173,16 @@ export function ProxiesView({
       </Text>
     );
   const identity = (proxy: Proxy) => (
-    <div className="resource-name">
-      <span className="resource-name__icon" aria-hidden="true">
-        <Icon icon="lucide:network" width="17" height="17" />
-      </span>
-      <div className="min-w-0">
-        <Text as="div" size="2" weight="bold" style={{ overflowWrap: "anywhere" }}>
-          {proxy.name || "—"}
-        </Text>
-        <Flex gap="2" mt="1" align="center" wrap="wrap">
-          <Badge variant="surface" color="gray" size="1">
-            {proxy.proxyType.toUpperCase()}
-          </Badge>
-          <ExpiryBadge expiresAt={proxy.expiresAt} />
-        </Flex>
-      </div>
+    <div className="min-w-0">
+      <Text as="div" size="2" weight="bold" style={{ overflowWrap: "anywhere" }}>
+        {proxy.name || "—"}
+      </Text>
+      <Flex gap="2" mt="1" align="center" wrap="wrap">
+        <Badge variant="surface" color="gray" size="1">
+          {proxy.proxyType.toUpperCase()}
+        </Badge>
+        <ExpiryBadge expiresAt={proxy.expiresAt} />
+      </Flex>
     </div>
   );
   const mapping = (proxy: Proxy) => (
@@ -245,6 +264,27 @@ export function ProxiesView({
       <Card size="2" className="resource-panel">
         <ResourceListToolbar
           title={t("proxy.allProxies")}
+          summary={hasFilters ? `(${totalItems})` : undefined}
+          help={
+            <Popover.Root>
+              <Popover.Trigger>
+                <IconButton
+                  size="1"
+                  variant="ghost"
+                  color="gray"
+                  aria-label={t("proxy.stateHelp")}
+                  title={t("proxy.stateExplanation")}
+                >
+                  <Icon icon="lucide:help-circle" width="15" height="15" />
+                </IconButton>
+              </Popover.Trigger>
+              <Popover.Content maxWidth="320px" size="1">
+                <Text size="1" color="gray" as="p">
+                  {t("proxy.stateExplanation")}
+                </Text>
+              </Popover.Content>
+            </Popover.Root>
+          }
           actions={
             <RefreshButton
               onClick={refreshProxies}
@@ -252,82 +292,121 @@ export function ProxiesView({
               label={t("proxy.refresh")}
             />
           }
-          summary={t("common.filteredCount", { count: totalItems })}
         >
-          <SearchField value={search} onChange={setSearch} placeholder={t("proxy.searchProxies")} />
-          <div className="resource-filter resource-filter--server">
-            <Text size="1" color="gray">
-              {t("proxy.server")}
-            </Text>
-            <Select.Root
-              value={filters.serverId}
-              onValueChange={(value) => setFilter("serverId", value)}
-            >
-              <Select.Trigger aria-label={t("common.filterByServer")} />
-              <Select.Content>
-                <Select.Item value="all">{t("proxy.allServers")}</Select.Item>
-                {servers.map((server) => (
-                  <Select.Item key={server.id} value={server.id}>
-                    {server.serverName}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
-          </div>
-          <div className="resource-filter">
-            <Text size="1" color="gray">
-              {t("proxy.proxyType")}
-            </Text>
-            <Select.Root value={filters.type} onValueChange={(value) => setFilter("type", value)}>
-              <Select.Trigger aria-label={t("common.filterByType")} />
-              <Select.Content>
-                <Select.Item value="all">{t("proxy.allTypes")}</Select.Item>
-                {protocolTypes.map((type) => (
-                  <Select.Item value={type} key={type}>
-                    {type.toUpperCase()}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
-          </div>
-          <div className="resource-filter">
-            <Text size="1" color="gray">
-              {t("proxy.tunnelState")}
-            </Text>
-            <Select.Root value={filters.state} onValueChange={(value) => setFilter("state", value)}>
-              <Select.Trigger aria-label={t("common.filterByState")} />
-              <Select.Content>
-                <Select.Item value="all">{t("common.all")}</Select.Item>
-                <Select.Item value="online">{t("proxy.tunnelOnline")}</Select.Item>
-                <Select.Item value="offline">{t("proxy.filterOffline")}</Select.Item>
-                <Select.Item value="disabled">{t("proxy.filterDisabled")}</Select.Item>
-              </Select.Content>
-            </Select.Root>
-          </div>
-          {hasFilters && (
-            <Button variant="ghost" color="gray" size="2" onClick={resetFilters}>
-              {t("common.clearFilters")}
-            </Button>
+          {mobile ? (
+            <Flex gap="2" align="center" style={{ width: "100%" }}>
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={t("proxy.searchProxies")}
+              />
+              <Button
+                type="button"
+                size="2"
+                variant={showFilterSelects || hasFilters ? "soft" : "outline"}
+                color={hasFilters ? "blue" : "gray"}
+                aria-expanded={showFilterSelects}
+                onClick={() => setFiltersOpen((open) => !open)}
+                className="shrink-0"
+              >
+                <Icon icon="lucide:sliders-horizontal" width="14" height="14" />
+                {t("common.filters")}
+                {activeFilterCount > 0 && ` (${activeFilterCount})`}
+              </Button>
+            </Flex>
+          ) : (
+            <div className="resource-filter resource-filter--search">
+              <Text size="1" color="gray">
+                {t("common.search")}
+              </Text>
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={t("proxy.searchProxies")}
+              />
+            </div>
+          )}
+          {showFilterSelects && (
+            <>
+              <div className="resource-filter resource-filter--server">
+                <Text size="1" color="gray">
+                  {t("proxy.server")}
+                </Text>
+                <Select.Root
+                  value={filters.serverId}
+                  onValueChange={(value) => setFilter("serverId", value)}
+                >
+                  <Select.Trigger aria-label={t("common.filterByServer")} />
+                  <Select.Content>
+                    <Select.Item value="all">{t("proxy.allServers")}</Select.Item>
+                    {servers.map((server) => (
+                      <Select.Item key={server.id} value={server.id}>
+                        {server.serverName}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
+              </div>
+              <div className="resource-filter">
+                <Text size="1" color="gray">
+                  {t("proxy.proxyType")}
+                </Text>
+                <Select.Root
+                  value={filters.type}
+                  onValueChange={(value) => setFilter("type", value)}
+                >
+                  <Select.Trigger aria-label={t("common.filterByType")} />
+                  <Select.Content>
+                    <Select.Item value="all">{t("proxy.allTypes")}</Select.Item>
+                    {protocolTypes.map((type) => (
+                      <Select.Item value={type} key={type}>
+                        {type.toUpperCase()}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
+              </div>
+              <div className="resource-filter">
+                <Text size="1" color="gray">
+                  {t("proxy.tunnelState")}
+                </Text>
+                <Select.Root
+                  value={filters.state}
+                  onValueChange={(value) => setFilter("state", value)}
+                >
+                  <Select.Trigger aria-label={t("common.filterByState")} />
+                  <Select.Content>
+                    <Select.Item value="all">{t("common.all")}</Select.Item>
+                    <Select.Item value="online">{t("proxy.tunnelOnline")}</Select.Item>
+                    <Select.Item value="offline">{t("proxy.filterOffline")}</Select.Item>
+                    <Select.Item value="disabled">{t("proxy.filterDisabled")}</Select.Item>
+                  </Select.Content>
+                </Select.Root>
+              </div>
+              {hasFilters && (
+                <Button variant="ghost" color="gray" size="2" onClick={resetFilters}>
+                  {t("common.clearFilters")}
+                </Button>
+              )}
+            </>
           )}
         </ResourceListToolbar>
-        <Text as="p" size="1" color="gray" className="proxy-status-help">
-          {t("proxy.stateExplanation")}
-        </Text>
         {selected.size > 0 && (
           <div className="proxy-batch-toolbar" role="toolbar" aria-label={t("proxy.batchToolbar")}>
             <Text size="2" weight="medium">
               {t("proxy.selectedCount", { count: selected.size })}
             </Text>
             <Button
-              size="1"
+              size="2"
               variant="soft"
+              color="green"
               disabled={batchBusy || togglingIds.size > 0}
               onClick={() => void runBatch("enable")}
             >
               {t("proxy.batchEnable")}
             </Button>
             <Button
-              size="1"
+              size="2"
               variant="soft"
               color="gray"
               disabled={batchBusy || togglingIds.size > 0}
@@ -336,12 +415,13 @@ export function ProxiesView({
               {t("proxy.batchDisable")}
             </Button>
             <Select.Root
+              size="2"
               value=""
               onValueChange={(serverId) => void runBatch("move", serverId)}
               disabled={batchBusy || togglingIds.size > 0}
             >
               <Select.Trigger
-                variant="soft"
+                variant="surface"
                 placeholder={t("proxy.batchMove")}
                 aria-label={t("proxy.batchMove")}
               />
@@ -354,7 +434,7 @@ export function ProxiesView({
               </Select.Content>
             </Select.Root>
             <Button
-              size="1"
+              size="2"
               variant="soft"
               color="red"
               disabled={batchBusy || togglingIds.size > 0}
@@ -363,8 +443,8 @@ export function ProxiesView({
               {t("common.delete")}
             </Button>
             <Button
-              size="1"
-              variant="ghost"
+              size="2"
+              variant="outline"
               color="gray"
               disabled={batchBusy}
               onClick={() => selectPage(false)}
@@ -410,9 +490,9 @@ export function ProxiesView({
           )
         ) : (
           <>
-            {mobile ? (
-              <div className="resource-cards">
-                <Flex gap="2" align="center" p="2">
+            {compactList ? (
+              <div className={mobile ? "resource-cards" : "resource-cards resource-cards--grid"}>
+                <Flex gap="2" align="center" p="2" className="resource-cards__span">
                   <Checkbox
                     checked={allSelected ? true : selected.size > 0 ? "indeterminate" : false}
                     disabled={batchBusy}
@@ -426,7 +506,7 @@ export function ProxiesView({
                 {proxies.map((proxy) => (
                   <Card size="2" key={proxy.id} className="resource-card">
                     <div className="resource-card__header">
-                      <Flex gap="3" align="start">
+                      <Flex gap="3" align="start" className="min-w-0">
                         <Checkbox
                           checked={selected.has(proxy.id)}
                           disabled={batchBusy}
@@ -501,14 +581,17 @@ export function ProxiesView({
                       <Table.ColumnHeaderCell>
                         {t("proxy.configurationState")}
                       </Table.ColumnHeaderCell>
-                      <Table.ColumnHeaderCell width="48px">
-                        <span className="sr-only">{t("common.actions")}</span>
+                      <Table.ColumnHeaderCell width="56px">
+                        {t("common.actions")}
                       </Table.ColumnHeaderCell>
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
                     {proxies.map((proxy) => (
-                      <Table.Row key={proxy.id}>
+                      <Table.Row
+                        key={proxy.id}
+                        data-selected={selected.has(proxy.id) ? "true" : undefined}
+                      >
                         <Table.Cell>
                           <Checkbox
                             aria-label={t("proxy.selectOne", { name: proxy.name ?? proxy.id })}

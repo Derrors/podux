@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import i18n from "../../i18n";
 import { apiFetch, apiGet, apiPost } from "../../lib/api";
 import { copyToClipboard } from "../../lib/clipboard";
-import { formatTimeAgo } from "../../lib/format";
+import { formatDateTime, formatTimeAgo } from "../../lib/format";
 import { notifyError } from "../../lib/notify";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { FormItem } from "../../components/FormItem";
 import { ConfirmDeleteDialog } from "../../components/ConfirmDeleteDialog";
 
@@ -60,6 +61,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 export function ApiKeySettings() {
   const { t, i18n: i18nInstance } = useTranslation();
+  const isMobile = useMediaQuery("(max-width: 760px)");
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [name, setName] = useState("");
   const [scope, setScope] = useState<Scope>("read");
@@ -120,36 +122,41 @@ export function ApiKeySettings() {
 
       <Separator size="4" />
 
-      <Flex gap="3" wrap="wrap" align="end">
-        <FormItem label={t("common.name")}>
-          <TextField.Root
-            placeholder={t("apiKeys.namePlaceholder")}
-            maxLength={100}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && name.trim() && !creating && void create()}
-            style={{ minWidth: 220 }}
-          />
-        </FormItem>
-        <FormItem label={t("apiKeys.scope")}>
-          <Select.Root value={scope} onValueChange={(v) => setScope(v as Scope)}>
-            <Select.Trigger style={{ minWidth: 140 }} />
-            <Select.Content>
-              <Select.Item value="read">{t("apiKeys.scopeRead")}</Select.Item>
-              <Select.Item value="write">{t("apiKeys.scopeWrite")}</Select.Item>
-            </Select.Content>
-          </Select.Root>
-        </FormItem>
-        <Button onClick={create} disabled={creating || !name.trim()}>
-          <Icon
-            icon={creating ? "lucide:loader-2" : "lucide:plus"}
-            className={creating ? "animate-spin" : ""}
-            width="16"
-            height="16"
-          />
-          {t("apiKeys.create")}
-        </Button>
-      </Flex>
+      <Box>
+        <Text size="3" weight="bold" mb="3" style={{ display: "block" }}>
+          {t("apiKeys.createSection")}
+        </Text>
+        <Flex gap="3" wrap="wrap" align="end">
+          <FormItem label={t("common.name")}>
+            <TextField.Root
+              placeholder={t("apiKeys.namePlaceholder")}
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && name.trim() && !creating && void create()}
+              style={{ minWidth: 220 }}
+            />
+          </FormItem>
+          <FormItem label={t("apiKeys.scope")}>
+            <Select.Root value={scope} onValueChange={(v) => setScope(v as Scope)}>
+              <Select.Trigger style={{ minWidth: 140 }} />
+              <Select.Content>
+                <Select.Item value="read">{t("apiKeys.scopeRead")}</Select.Item>
+                <Select.Item value="write">{t("apiKeys.scopeWrite")}</Select.Item>
+              </Select.Content>
+            </Select.Root>
+          </FormItem>
+          <Button onClick={create} disabled={creating || !name.trim()}>
+            <Icon
+              icon={creating ? "lucide:loader-2" : "lucide:plus"}
+              className={creating ? "animate-spin" : ""}
+              width="16"
+              height="16"
+            />
+            {t("apiKeys.create")}
+          </Button>
+        </Flex>
+      </Box>
 
       {created && (
         <Callout.Root color="green" size="1">
@@ -174,63 +181,105 @@ export function ApiKeySettings() {
         </Callout.Root>
       )}
 
-      {keys === null ? (
-        <Flex justify="center" py="6">
-          <Icon icon="lucide:loader-circle" width="24" height="24" className="animate-spin" />
-        </Flex>
-      ) : keys.length === 0 ? (
-        <Text size="2" color="gray">
-          {t("apiKeys.empty")}
+      <Box>
+        <Text size="3" weight="bold" mb="3" style={{ display: "block" }}>
+          {t("apiKeys.listSection")}
         </Text>
-      ) : (
-        <div className="overflow-x-auto">
-          <Table.Root variant="surface" size="1" className="whitespace-nowrap">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("apiKeys.key")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("apiKeys.scope")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("common.created")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("apiKeys.lastUsed")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("common.actions")}</Table.ColumnHeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {keys.map((k) => (
-                <Table.Row key={k.id}>
-                  <Table.Cell>
-                    <Text size="2" weight="medium">
+        {keys === null ? (
+          <Flex justify="center" py="6">
+            <Icon icon="lucide:loader-circle" width="24" height="24" className="animate-spin" />
+          </Flex>
+        ) : keys.length === 0 ? (
+          <Text size="2" color="gray">
+            {t("apiKeys.empty")}
+          </Text>
+        ) : isMobile ? (
+          <div className="settings-mobile-cards">
+            {keys.map((k) => (
+              <div key={k.id} className="settings-mobile-card">
+                <Flex direction="column" gap="2">
+                  <Flex justify="between" align="center" gap="2" wrap="wrap">
+                    <Text size="2" weight="medium" className="break-all">
                       {k.name}
                     </Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Text size="2" className="font-mono" color="gray">
-                      {k.prefix}…
-                    </Text>
-                  </Table.Cell>
-                  <Table.Cell>
                     <Badge size="1" variant="soft" color={k.scope === "write" ? "orange" : "gray"}>
                       {k.scope === "write" ? t("apiKeys.scopeWrite") : t("apiKeys.scopeRead")}
                     </Badge>
-                  </Table.Cell>
-                  <Table.Cell>{parseDate(k.created).toLocaleString()}</Table.Cell>
-                  <Table.Cell>
+                  </Flex>
+                  <Text size="2" className="font-mono" color="gray">
+                    {k.prefix}…
+                  </Text>
+                  <Text size="1" color="gray" className="tabular-nums">
+                    {t("common.created")}: {formatDateTime(parseDate(k.created), i18nInstance.language)}
+                  </Text>
+                  <Text size="1" color="gray">
+                    {t("apiKeys.lastUsed")}:{" "}
                     {k.lastUsedAt
                       ? formatTimeAgo(parseDate(k.lastUsedAt), i18nInstance.language, t)
                       : t("time.never")}
-                  </Table.Cell>
-                  <Table.Cell>
+                  </Text>
+                  <Flex mt="1">
                     <Button size="1" variant="soft" color="red" onClick={() => setDeleteKey(k)}>
                       <Icon icon="lucide:trash-2" width="14" height="14" />
                       {t("common.delete")}
                     </Button>
-                  </Table.Cell>
+                  </Flex>
+                </Flex>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table.Root variant="surface" size="1" className="whitespace-nowrap">
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>{t("apiKeys.key")}</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>{t("apiKeys.scope")}</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>{t("common.created")}</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>{t("apiKeys.lastUsed")}</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>{t("common.actions")}</Table.ColumnHeaderCell>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </div>
-      )}
+              </Table.Header>
+              <Table.Body>
+                {keys.map((k) => (
+                  <Table.Row key={k.id}>
+                    <Table.Cell>
+                      <Text size="2" weight="medium">
+                        {k.name}
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text size="2" className="font-mono" color="gray">
+                        {k.prefix}…
+                      </Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Badge size="1" variant="soft" color={k.scope === "write" ? "orange" : "gray"}>
+                        {k.scope === "write" ? t("apiKeys.scopeWrite") : t("apiKeys.scopeRead")}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell className="tabular-nums">
+                      {formatDateTime(parseDate(k.created), i18nInstance.language)}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {k.lastUsedAt
+                        ? formatTimeAgo(parseDate(k.lastUsedAt), i18nInstance.language, t)
+                        : t("time.never")}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Button size="1" variant="soft" color="red" onClick={() => setDeleteKey(k)}>
+                        <Icon icon="lucide:trash-2" width="14" height="14" />
+                        {t("common.delete")}
+                      </Button>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </div>
+        )}
+      </Box>
 
       <Separator size="4" />
 
@@ -241,12 +290,46 @@ export function ApiKeySettings() {
         <Text size="2" color="gray" as="p" mb="3">
           {t("apiKeys.usageDesc")}
         </Text>
-        <Box className="overflow-x-auto rounded-lg bg-[var(--gray-a3)] p-3">
-          <pre className="m-0 font-mono text-xs leading-5">
-            {`Authorization: Bearer <API Key>\n\n`}
-            {ROUTES.map((r) => `${r.method.padEnd(5)}${r.path.padEnd(24)}${r.scope === "read" ? t("apiKeys.scopeRead") : t("apiKeys.scopeWrite")}`).join("\n")}
-          </pre>
-        </Box>
+        <Flex direction="column" gap="2">
+          <Box className="overflow-x-auto rounded-lg bg-[var(--gray-a3)] px-3 py-2">
+            <Code size="2" variant="ghost">
+              Authorization: Bearer &lt;API Key&gt;
+            </Code>
+          </Box>
+          <div className="overflow-x-auto rounded-lg border border-[var(--gray-4)]">
+            <Table.Root size="1" variant="ghost">
+              <Table.Body>
+                {ROUTES.map((r) => (
+                  <Table.Row key={r.path}>
+                    <Table.Cell width="64px">
+                      <Badge
+                        size="1"
+                        variant="soft"
+                        color={r.method === "GET" ? "blue" : "orange"}
+                      >
+                        {r.method}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code size="2" variant="ghost">
+                        {r.path}
+                      </Code>
+                    </Table.Cell>
+                    <Table.Cell align="right">
+                      <Badge
+                        size="1"
+                        variant="soft"
+                        color={r.scope === "write" ? "orange" : "gray"}
+                      >
+                        {r.scope === "read" ? t("apiKeys.scopeRead") : t("apiKeys.scopeWrite")}
+                      </Badge>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </div>
+        </Flex>
         <Text size="1" color="gray" as="p" mt="2">
           {t("apiKeys.otherRoutes")}
         </Text>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Callout, Flex, Heading, Text, TextField } from "@radix-ui/themes";
+import { Button, Callout, Card, Flex, Heading, IconButton, Text, TextField } from "@radix-ui/themes";
 import { AnimatePresence, motion } from "framer-motion";
 import { PageTransition } from "../../components/PageTransition";
 import { ThemeToggle } from "../../components/ThemeToggle";
@@ -35,72 +35,50 @@ export function LoginView({
       <Flex
         align="center"
         justify="center"
-        className="relative min-h-screen"
-        style={{ backgroundColor: "var(--gray-2)" }}
+        className="auth-page relative min-h-screen px-4 py-12"
       >
         <Flex gap="2" className="absolute top-4 right-4">
           <ThemeToggle />
           <LanguageToggle />
         </Flex>
 
-        {/* <Card size="4" className="w-full max-w-md shadow-lg"> */}
-        <form onSubmit={handleSubmit} style={{ width: "320px" }}>
-          <Flex direction="column" gap="3">
-            {/* Logo & Title */}
-            <Flex direction="column" align="center" gap="2">
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-              >
+        <Card size="4" className="auth-card">
+          <form onSubmit={handleSubmit}>
+            <Flex direction="column" gap="4">
+              {/* Logo & Title */}
+              <Flex direction="column" align="center" gap="2" mb="1">
                 <Flex align="center" gap="3">
-                  <motion.img
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 260,
-                      damping: 20,
-                      delay: 0.1,
-                    }}
-                    whileHover={{ scale: 1.1, rotate: 10 }}
-                    whileTap={{ scale: 0.95 }}
+                  <img
                     src={logo}
                     alt={t("common.logoAlt")}
-                    className="h-16 w-16 cursor-pointer rounded-2xl object-contain"
+                    className="console-brand__logo h-12 w-12 object-contain"
                   />
                   <Heading size="6">Podux</Heading>
                 </Flex>
-              </motion.div>
-            </Flex>
+              </Flex>
 
-            {/* Error Message */}
-            <AnimatePresence mode="wait">
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, x: 0 }}
-                  animate={{ opacity: 1, x: [0, -5, 5, -5, 5, 0] }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.4, ease: "easeInOut" }}
-                >
-                  <Callout.Root color="red">
-                    <Callout.Icon>
-                      <Icon icon="lucide:alert-circle"></Icon>
-                    </Callout.Icon>
-                    <Callout.Text>{error}</Callout.Text>
-                  </Callout.Root>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              {/* Error Message */}
+              <AnimatePresence mode="wait">
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Callout.Root color="red" size="1" role="alert">
+                      <Callout.Icon>
+                        <Icon icon="lucide:alert-circle" width="16" height="16" />
+                      </Callout.Icon>
+                      <Callout.Text>{error}</Callout.Text>
+                    </Callout.Root>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-            {/* Email Field */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.4 }}
-            >
+              {/* Email Field */}
               <Flex direction="column" gap="1">
-                <Text as="label" size="3" weight="medium" className="">
+                <Text as="label" size="2" weight="medium">
                   {t("auth.email")}
                 </Text>
                 <TextField.Root
@@ -112,24 +90,16 @@ export function LoginView({
                   required
                 >
                   <TextField.Slot>
-                    <Icon icon="lucide:mail"></Icon>
+                    <Icon icon="lucide:mail" width="16" height="16" />
                   </TextField.Slot>
                 </TextField.Root>
               </Flex>
-            </motion.div>
 
-            {/* Password Field */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.4 }}
-            >
+              {/* Password Field */}
               <Flex direction="column" gap="1">
-                <Flex justify="between" align="center">
-                  <Text as="label" size="3" weight="medium" className="">
-                    {t("auth.password")}
-                  </Text>
-                </Flex>
+                <Text as="label" size="2" weight="medium">
+                  {t("auth.password")}
+                </Text>
                 <TextField.Root
                   size="3"
                   placeholder={t("auth.enterPassword")}
@@ -139,46 +109,34 @@ export function LoginView({
                   required
                 >
                   <TextField.Slot>
-                    <Icon icon="lucide:key-round" />
+                    <Icon icon="lucide:key-round" width="16" height="16" />
                   </TextField.Slot>
-                  <TextField.Slot>
-                    <Icon
-                      icon={showPassword ? "lucide:eye-off" : "lucide:eye"}
-                      style={{ cursor: "pointer" }}
+                  <TextField.Slot side="right">
+                    <IconButton
+                      type="button"
+                      size="1"
+                      variant="ghost"
+                      color="gray"
                       onClick={() => setShowPassword(!showPassword)}
-                    />
+                      aria-label={t(showPassword ? "common.hideValue" : "common.showValue", {
+                        field: t("auth.password"),
+                      })}
+                      aria-pressed={showPassword}
+                    >
+                      <Icon icon={showPassword ? "lucide:eye-off" : "lucide:eye"} width="15" height="15" />
+                    </IconButton>
                   </TextField.Slot>
                 </TextField.Root>
-
-                <Flex justify={"end"} className="mt-1">
-                  <Text size="1" color="blue" className="cursor-pointer hover:underline">
-                    {t("auth.forgotPassword")}
-                  </Text>
-                </Flex>
               </Flex>
-            </motion.div>
 
-            {/* Submit Button */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7, duration: 0.4 }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full"
-            >
-              <Button size="3" type="submit" disabled={loading} className="!w-full cursor-pointer">
-                {loading ? (
-                  <Icon icon="lucide:loader" className="animate-spin"></Icon>
-                ) : (
-                  <Icon icon="lucide:arrow-right"></Icon>
-                )}
+              {/* Submit Button */}
+              <Button size="3" type="submit" disabled={loading} className="!w-full cursor-pointer mt-1">
+                {loading && <Icon icon="lucide:loader" className="animate-spin" width="16" height="16" />}
                 {loading ? t("auth.signingIn") : t("auth.signIn")}
               </Button>
-            </motion.div>
-          </Flex>
-        </form>
-        {/* </Card> */}
+            </Flex>
+          </form>
+        </Card>
       </Flex>
     </PageTransition>
   );

@@ -96,6 +96,9 @@ export function useProxies() {
     await runMutation(async () => {
       try {
         await pb.collection("fh_proxies").update(proxy.id, { status: newStatus });
+        toast.success(
+          t(newStatus === "enabled" ? "proxy.statusEnabledSuccess" : "proxy.statusDisabledSuccess")
+        );
       } catch (err) {
         setStatus(proxy.id, proxy.status);
         // Enabling can collide with another proxy's port or domain; say which.

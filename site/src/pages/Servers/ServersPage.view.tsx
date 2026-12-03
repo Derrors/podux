@@ -115,17 +115,12 @@ export function ServersView({
     </Flex>
   );
   const identity = (server: ServerListItem) => (
-    <div className="resource-name">
-      <span className="resource-name__icon" aria-hidden="true">
-        <Icon icon="lucide:server" width="17" height="17" />
-      </span>
-      <div className="min-w-0">
-        <Link to={`/servers/${server.id}`} className="resource-name__title">
-          {server.serverName}
-        </Link>
-        <div>
-          <CopyableText text={formatEndpoint(server.serverAddr, server.serverPort)} color="gray" />
-        </div>
+    <div className="min-w-0">
+      <Link to={`/servers/${server.id}`} className="resource-name__title">
+        {server.serverName}
+      </Link>
+      <div>
+        <CopyableText text={formatEndpoint(server.serverAddr, server.serverPort)} color="gray" />
       </div>
     </div>
   );
@@ -235,7 +230,10 @@ export function ServersView({
                         <Text size="1" color="gray">
                           {t("server.latency")}
                         </Text>
-                        <ServerLatency networkStatus={server.networkStatus} />
+                        <ServerLatency
+                          networkStatus={server.networkStatus}
+                          running={server.bootStatus === "running"}
+                        />
                       </div>
                       <div className="resource-card__field">
                         <Text size="1" color="gray">
@@ -276,7 +274,10 @@ export function ServersView({
                       <Table.Row key={server.id}>
                         <Table.Cell>{identity(server)}</Table.Cell>
                         <Table.Cell>
-                          <ServerLatency networkStatus={server.networkStatus} />
+                          <ServerLatency
+                            networkStatus={server.networkStatus}
+                            running={server.bootStatus === "running"}
+                          />
                         </Table.Cell>
                         <Table.Cell>
                           <ServerLocation geoLocation={server.geoLocation} />

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FormItem } from "../../../components/FormItem";
 import { RadioCardGroup } from "../../../components/RadioCardGroup";
 import { SectionHeading } from "../../../components/SectionHeading";
+import { formatDateTime } from "../../../lib/format";
 import {
   EXPIRY_CHOICES,
   PLUGIN_SPECS,
@@ -273,7 +274,7 @@ export function ExpirySection({ choice, custom, expiresAt, error, onChange }: {
   error?: string;
   onChange: (field: "expiryChoice" | "expiryCustom", value: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const left = msUntil(expiresAt);
   return (
     <section>
@@ -298,7 +299,7 @@ export function ExpirySection({ choice, custom, expiresAt, error, onChange }: {
         </FormItem>
         {choice === "keep" && left !== null && (
           <Text size="1" color="gray">
-            {t("proxy.expiresAtCurrent", { time: new Date(expiresAt.replace(" ", "T")).toLocaleString() })}
+            {t("proxy.expiresAtCurrent", { time: formatDateTime(expiresAt, i18n.language) })}
           </Text>
         )}
         <Text size="1" color="gray" as="p">{t("proxy.expiryDesc")}</Text>

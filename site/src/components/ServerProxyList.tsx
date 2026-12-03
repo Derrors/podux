@@ -87,6 +87,11 @@ export function ServerProxyList({
       name={proxy.name ?? proxy.id}
       disabled={togglingId !== null}
       actions={[
+        {
+          label: proxy.status === "enabled" ? t("proxy.disableAction") : t("proxy.enableAction"),
+          icon: proxy.status === "enabled" ? "lucide:power-off" : "lucide:power",
+          onSelect: () => onToggle(proxy),
+        },
         { label: t("common.edit"), icon: "lucide:pencil", onSelect: () => onEdit(proxy) },
         {
           label: t("common.delete"),

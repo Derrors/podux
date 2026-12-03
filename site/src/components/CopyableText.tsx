@@ -36,7 +36,8 @@ export function CopyableText({ text, color }: CopyableTextProps) {
         icon={copied ? "lucide:check" : "lucide:copy"}
         width="12"
         height="12"
-        style={{ color: copied ? "var(--green-11)" : "var(--gray-10)", flexShrink: 0 }}
+        className="copyable-text__icon"
+        style={{ color: copied ? "var(--green-11)" : "var(--gray-10)" }}
         aria-hidden="true"
       />
     </button>

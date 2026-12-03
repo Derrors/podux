@@ -25,11 +25,29 @@ export function ProxyDistribution({ counts }: { counts: Record<string, number> }
         <table style={{ width: "100%", borderCollapse: "collapse", color: "var(--gray-12)" }}>
           <caption className="sr-only">{t("dashboard.proxyTypeDistribution")}</caption>
           <thead>
-            <tr>
-              <th scope="col" style={{ textAlign: "left" }}>
+            <tr style={{ borderBottom: "1px solid var(--gray-4)" }}>
+              <th
+                scope="col"
+                style={{
+                  textAlign: "left",
+                  padding: "0 8px 10px 0",
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: "var(--gray-11)",
+                }}
+              >
                 {t("common.type")}
               </th>
-              <th scope="col" style={{ textAlign: "right" }}>
+              <th
+                scope="col"
+                style={{
+                  textAlign: "right",
+                  padding: "0 0 10px 0",
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: "var(--gray-11)",
+                }}
+              >
                 {t("dashboard.totalProxies")}
               </th>
               <th scope="col" className="sr-only">
@@ -38,34 +56,61 @@ export function ProxyDistribution({ counts }: { counts: Record<string, number> }
             </tr>
           </thead>
           <tbody>
-            {rows.map(([type, count]) => (
-              <tr key={type}>
+            {rows.map(([type, count], idx) => (
+              <tr
+                key={type}
+                style={
+                  idx < rows.length - 1 ? { borderBottom: "1px solid var(--gray-a3)" } : undefined
+                }
+              >
                 <th
                   scope="row"
-                  style={{ textAlign: "left", padding: "12px 8px 12px 0", fontWeight: 500 }}
+                  style={{
+                    textAlign: "left",
+                    padding: "9px 12px 9px 0",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    whiteSpace: "nowrap",
+                  }}
                 >
                   {type.toUpperCase()}
                 </th>
-                <td style={{ textAlign: "right", width: "60%" }}>
+                <td style={{ textAlign: "right", width: "82%", padding: "4px 0" }}>
                   <Tooltip
                     content={`${type.toUpperCase()} · ${count} · ${((count / total) * 100).toFixed(1)}%`}
                   >
                     <span
                       tabIndex={0}
-                      style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 28 }}
+                      style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 24 }}
                     >
-                      <span aria-hidden="true" style={{ flex: 1, display: "flex" }}>
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          flex: 1,
+                          display: "flex",
+                          height: 8,
+                          borderRadius: 999,
+                          background: "var(--gray-a3)",
+                          overflow: "hidden",
+                        }}
+                      >
                         <span
                           style={{
                             width: `${(count / max) * 100}%`,
-                            height: 10,
+                            height: "100%",
                             borderRadius: 999,
                             background: "var(--accent-9)",
-                            border: "1px solid transparent",
                           }}
                         />
                       </span>
-                      <span style={{ minWidth: "3ch", fontVariantNumeric: "tabular-nums" }}>
+                      <span
+                        style={{
+                          minWidth: "2.5ch",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
                         {count}
                       </span>
                     </span>

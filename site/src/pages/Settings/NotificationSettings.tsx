@@ -131,7 +131,17 @@ export function NotificationSettings() {
     try {
       const out = await apiPost<TestResult[]>("/api/notifications/test", settings);
       setResults(out);
-      if (out.length === 0) toast.info(t("notifications.noChannels"));
+      if (out.length === 0) {
+        toast.info(t("notifications.noChannels"));
+      } else {
+        const okCount = out.filter((r) => r.ok).length;
+        const failCount = out.length - okCount;
+        if (failCount === 0) {
+          toast.success(t("notifications.testAllOk", { count: okCount }));
+        } else {
+          toast.error(t("notifications.testPartialFail", { ok: okCount, failed: failCount }));
+        }
+      }
     } catch (err) {
       notifyError(t("notifications.testFailed"), err);
     } finally {
@@ -140,8 +150,30 @@ export function NotificationSettings() {
   };
 
   return (
-    <Flex direction="column" gap="4">
-      <Heading size="4">{t("notifications.title")}</Heading>
+    <Flex direction="column" gap="4" className="settings-form-narrow">
+      <Flex justify="between" align="center" wrap="wrap" gap="3">
+        <Heading size="4">{t("notifications.title")}</Heading>
+        <Flex gap="2" wrap="wrap">
+          <Button size="2" variant="soft" color="gray" onClick={sendTest} disabled={testing}>
+            <Icon
+              icon={testing ? "lucide:loader-circle" : "lucide:send"}
+              width="15"
+              height="15"
+              className={testing ? "animate-spin" : ""}
+            />
+            {t("notifications.sendTest")}
+          </Button>
+          <Button size="2" onClick={save} disabled={saving}>
+            <Icon
+              icon={saving ? "lucide:loader-circle" : "lucide:check"}
+              width="15"
+              height="15"
+              className={saving ? "animate-spin" : ""}
+            />
+            {saving ? t("settings.saving") : t("settings.saveChanges")}
+          </Button>
+        </Flex>
+      </Flex>
 
       <Separator size="4" />
 
@@ -158,31 +190,42 @@ export function NotificationSettings() {
         <Text size="3" weight="bold" mb="3" style={{ display: "block" }}>
           {t("notifications.events")}
         </Text>
-        <Flex direction="column" gap="3">
+        <Flex direction="column" gap="3" className="settings-switch-list">
           {EVENTS.map((event) => (
-            <SwitchRow
-              key={event}
-              label={t(`notifications.event.${event}`)}
-              description={t(`notifications.event.${event}Desc`)}
-              checked={settings.events[event]}
-              onChange={(v) => update({ events: { ...settings.events, [event]: v } })}
-            />
-          ))}
-          <FormItem label={t("notifications.latencyThreshold")}>
-            <Flex align="center" gap="2">
-              <TextField.Root
-                type="number"
-                min="0"
-                value={String(settings.latencyThresholdMs)}
-                onChange={(e) => update({ latencyThresholdMs: Math.max(0, parseInt(e.target.value) || 0) })}
-                style={{ flex: 1 }}
+            <Box key={event}>
+              <SwitchRow
+                label={t(`notifications.event.${event}`)}
+                description={t(`notifications.event.${event}Desc`)}
+                checked={settings.events[event]}
+                onChange={(v) => update({ events: { ...settings.events, [event]: v } })}
               />
-              <Text size="2" color="gray">ms</Text>
-            </Flex>
-            <Text size="1" color="gray" mt="1" as="p">
-              {t("notifications.latencyThresholdDesc")}
-            </Text>
-          </FormItem>
+              {event === "highLatency" && (
+                <Box
+                  mt="3"
+                  className="border-l-2 border-[var(--gray-5)] pl-3"
+                  style={{ opacity: settings.events.highLatency ? 1 : 0.6 }}
+                >
+                  <FormItem label={t("notifications.latencyThreshold")}>
+                    <Flex align="center" gap="2">
+                      <TextField.Root
+                        type="number"
+                        min="0"
+                        value={String(settings.latencyThresholdMs)}
+                        onChange={(e) =>
+                          update({ latencyThresholdMs: Math.max(0, parseInt(e.target.value) || 0) })
+                        }
+                        style={{ width: 160 }}
+                      />
+                      <Text size="2" color="gray">ms</Text>
+                    </Flex>
+                    <Text size="1" color="gray" mt="1" as="p">
+                      {t("notifications.latencyThresholdDesc")}
+                    </Text>
+                  </FormItem>
+                </Box>
+              )}
+            </Box>
+          ))}
         </Flex>
       </Box>
 

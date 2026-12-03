@@ -41,25 +41,28 @@ function buildBuckets(points: ProbePoint[], now: number): Bucket[] {
   return buckets;
 }
 
+import { formatClockTime } from "../lib/format";
+import { getLatencyTone } from "../lib/latency";
+
 function bucketGradient(avg: number | null): string {
   if (avg === null) return "linear-gradient(to top, var(--gray-4), var(--gray-5))";
   if (avg < 0) return "linear-gradient(to top, var(--red-6), var(--red-8))";
-  if (avg < 50) return "linear-gradient(to top, var(--green-7), var(--green-9))";
-  if (avg < 150) return "linear-gradient(to top, var(--amber-7), var(--amber-9))";
+  const tone = getLatencyTone(avg);
+  if (tone === "green") return "linear-gradient(to top, var(--green-7), var(--green-9))";
+  if (tone === "amber") return "linear-gradient(to top, var(--amber-7), var(--amber-9))";
   return "linear-gradient(to top, var(--red-7), var(--red-9))";
 }
 
 function bucketGlow(avg: number | null): string {
   if (avg === null || avg < 0) return "none";
-  if (avg < 50) return "0 2px 8px var(--green-a6)";
-  if (avg < 150) return "0 2px 8px var(--amber-a6)";
+  const tone = getLatencyTone(avg);
+  if (tone === "green") return "0 2px 8px var(--green-a6)";
+  if (tone === "amber") return "0 2px 8px var(--amber-a6)";
   return "0 2px 8px var(--red-a6)";
 }
 
 function bucketLabel(b: Bucket, noData: string, unreachable: string): string {
-  const fmt = (ts: number) =>
-    new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const range = `${fmt(b.start)} – ${fmt(b.end)}`;
+  const range = `${formatClockTime(b.start, false)} – ${formatClockTime(b.end, false)}`;
   if (b.avg === null) return `${range}\n${noData}`;
   if (b.avg < 0) return `${range}\n${unreachable}`;
   return `${range}\n${Math.round(b.avg)}ms`;
@@ -155,7 +158,17 @@ export function ProbeHistory({ points, fetchedAt, loading }: ProbeHistoryProps) 
         {maxLatency !== null && (
           <Flex direction="column" gap="0">
             <Text size="1" color="gray">{t("server.probePeakLatency")}</Text>
-            <Text size="2" weight="bold" color={maxLatency > 150 ? "red" : maxLatency > 50 ? "amber" : undefined}>
+            <Text
+              size="2"
+              weight="bold"
+              color={
+                getLatencyTone(maxLatency) === "red"
+                  ? "red"
+                  : getLatencyTone(maxLatency) === "amber"
+                    ? "amber"
+                    : undefined
+              }
+            >
               {maxLatency}ms
             </Text>
           </Flex>

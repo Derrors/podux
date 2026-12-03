@@ -10,7 +10,7 @@ import { StatCard } from "../../components/StatCard";
 import { RefreshButton } from "../../components/RefreshButton";
 import { Reveal } from "../../components/Reveal";
 import { useDelayedMount } from "../../hooks/useDelayedMount";
-import { formatBytes } from "../../lib/format";
+import { formatBytes, formatClockTime } from "../../lib/format";
 
 const TopologyChart = lazy(() =>
   import("./TopologyChart").then((module) => ({ default: module.TopologyChart }))
@@ -30,7 +30,7 @@ export function DashboardView({
   loadStats,
   loadTopology,
 }: DashboardViewProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const mounted = useDelayedMount();
   const hasStats = statsUpdatedAt !== null;
   const uptime = t("dashboard.uptimeValue", {
@@ -77,11 +77,7 @@ export function DashboardView({
           <Tooltip content={t("dashboard.samplingHint")}>
             <time dateTime={statsUpdatedAt.toISOString()}>
               {t("dashboard.updatedAt", {
-                time: statsUpdatedAt.toLocaleTimeString(i18n.language, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                }),
+                time: formatClockTime(statsUpdatedAt, true),
               })}
             </time>
           </Tooltip>
@@ -113,7 +109,6 @@ export function DashboardView({
                 "—"
               )
             }
-            subtitle={t("server.totalServers") + ` ${hasStats ? stats.totalServers : "—"}`}
             color="blue"
             icon={<Icon icon="lucide:server" />}
             loading={statsLoading}
@@ -151,7 +146,6 @@ export function DashboardView({
                 "—"
               )
             }
-            subtitle={t("server.latency")}
             color="amber"
             icon={<Icon icon="lucide:activity" />}
             loading={statsLoading}
@@ -184,9 +178,10 @@ export function DashboardView({
             }
             subtitle={
               stats.trafficServers > 0
-                ? t("dashboard.trafficSplit", {
+                ? t("dashboard.trafficSplitWithCoverage", {
                     in: formatBytes(stats.trafficIn),
                     out: formatBytes(stats.trafficOut),
+                    count: stats.trafficServers,
                   })
                 : t("dashboard.trafficNoDashboard")
             }
@@ -198,9 +193,9 @@ export function DashboardView({
       </Reveal>
 
       <Reveal visible={mounted} delay={0.04}>
-        <Card size="3" className="dashboard-panel">
+        <Card size="3" className="dashboard-panel" style={{ padding: 0, overflow: "hidden" }}>
           {topologyFailed && (
-            <div className="dashboard-refresh-error" role="alert">
+            <div className="dashboard-refresh-error" style={{ margin: "12px 16px 0" }} role="alert">
               <Text size="2">{t("dashboard.topologyLoadFailed")}</Text>
               <Button size="1" variant="soft" color="gray" onClick={() => void loadTopology()}>
                 {t("errorBoundary.retry")}
@@ -208,7 +203,7 @@ export function DashboardView({
             </div>
           )}
           {topologyLoading ? (
-            <Flex direction="column" gap="4">
+            <Flex direction="column" gap="4" p="5">
               <Heading size="3">{t("dashboard.topology")}</Heading>
               <Text role="status" size="2" color="gray">
                 {t("common.loading")}
@@ -250,11 +245,6 @@ export function DashboardView({
           <Text as="p" size="2" color="gray">
             {t("dashboard.summaryHint")}
           </Text>
-          {stats.trafficServers > 0 && (
-            <Text as="p" size="1" color="gray" mt="2">
-              {t("dashboard.trafficCoverage", { count: stats.trafficServers })}
-            </Text>
-          )}
           <div className="dashboard-summary-actions" style={{ marginTop: 18 }}>
             <Button asChild size="2" variant="soft" color="gray">
               <Link to="/logs">

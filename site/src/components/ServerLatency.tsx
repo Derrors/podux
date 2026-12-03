@@ -1,6 +1,7 @@
 import { Flex, Text, Badge } from "@radix-ui/themes";
 import { Icon } from "@iconify/react/offline";
 import { useTranslation } from "react-i18next";
+import { getLatencyColor } from "../lib/latency";
 
 interface NetworkStatus {
   reachable: boolean;
@@ -9,33 +10,29 @@ interface NetworkStatus {
 
 interface ServerLatencyProps {
   networkStatus?: NetworkStatus;
+  /** Whether the server is expected to be running; failed probes on running servers use red. */
+  running?: boolean;
   size?: "1" | "2" | "3";
 }
 
-export function ServerLatency({ networkStatus, size = "2" }: ServerLatencyProps) {
+export function ServerLatency({ networkStatus, running = true, size = "2" }: ServerLatencyProps) {
   const { t } = useTranslation();
   if (!networkStatus) {
     return (
       <Text size={size} color="gray">
-        -
+        —
       </Text>
     );
   }
 
   if (!networkStatus.reachable) {
     return (
-      <Badge color="gray" variant="soft">
+      <Badge color={running ? "red" : "gray"} variant="soft">
         <Icon icon="lucide:x" width="12" height="12" />
         {t("server.unreachable")}
       </Badge>
     );
   }
-
-  const getLatencyColor = (latency: number) => {
-    if (latency < 50) return "var(--green-11)";
-    if (latency < 150) return "var(--amber-11)";
-    return "var(--red-11)";
-  };
 
   const color = getLatencyColor(networkStatus.latency);
 

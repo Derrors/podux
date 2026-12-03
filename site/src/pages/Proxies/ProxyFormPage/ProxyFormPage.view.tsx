@@ -23,7 +23,7 @@ import { CopyableText } from "../../../components/CopyableText";
 import { PageHeader } from "../../../components/PageHeader";
 import { SectionHeading } from "../../../components/SectionHeading";
 import { RadioCardGroup } from "../../../components/RadioCardGroup";
-import { ServerLatency } from "../../../components/ServerLatency";
+import { ServerOptionLabel } from "../../../components/ServerOptionLabel";
 import { type ProxyFormData, type ServerOption } from "./useProxyForm";
 import {
   ExpirySection,
@@ -40,7 +40,7 @@ const proxyTypes = [
   { value: "https", label: "HTTPS", icon: "lucide:lock", comingSoon: false },
   { value: "tcpmux", label: "TCPMUX", icon: "lucide:split", comingSoon: false },
   { value: "stcp", label: "STCP", icon: "lucide:shield", comingSoon: false },
-  { value: "sudp", label: "SUDP", icon: "lucide:shield-ellipsis", comingSoon: false },
+  { value: "sudp", label: "SUDP", icon: "lucide:key-round", comingSoon: false },
   { value: "xtcp", label: "XTCP", icon: "lucide:share-2", comingSoon: false },
 ];
 
@@ -116,7 +116,7 @@ export function ProxyFormPageView({
           <section>
             <SectionHeading id="section-basic" title={t("proxy.sectionBasic")} icon="lucide:info" />
             <Flex direction="column" gap="4">
-              <FormItem label={t("proxy.selectServer")} required>
+              <FormItem label={t("proxy.selectServer")} required error={errors.serverId}>
                 <Select.Root
                   value={formData.serverId}
                   onValueChange={(v) => onChange("serverId", v)}
@@ -132,20 +132,10 @@ export function ProxyFormPageView({
                     }
                     style={{ width: "100%" }}
                   />
-                  <Select.Content>
+                  <Select.Content variant="soft">
                     {servers.map((s) => (
                       <Select.Item key={s.id} value={s.id}>
-                        <Flex align="center" gap="2">
-                          <span
-                            className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
-                              s.bootStatus === "running"
-                                ? "bg-[var(--green-9)]"
-                                : "bg-[var(--gray-7)]"
-                            }`}
-                          />
-                          <Text size="2">{s.serverName}</Text>
-                          <ServerLatency networkStatus={s.networkStatus} size="1" />
-                        </Flex>
+                        <ServerOptionLabel server={s} />
                       </Select.Item>
                     ))}
                   </Select.Content>
@@ -246,6 +236,10 @@ export function ProxyFormPageView({
 
               {isHttpType ? (
                 <>
+                  <Text size="1" color="gray" as="p">
+                    <span className="text-[var(--red-11)]">* </span>
+                    {t("proxy.domainGroupRequirement")}
+                  </Text>
                   <FormItem label={t("proxy.customDomainsLabel")} error={errors.customDomains}>
                     <Flex direction="column" gap="2">
                       {formData.customDomains.map((domain, index) => (
@@ -292,6 +286,7 @@ export function ProxyFormPageView({
                       placeholder={t("proxy.subdomainPlaceholder")}
                       value={formData.subdomain}
                       onChange={(e) => onChange("subdomain", e.target.value)}
+                      color={errors.subdomain ? "red" : undefined}
                     />
                     <Text size="1" color="gray" mt="1">
                       {t("proxy.subdomainDesc")}
@@ -356,11 +351,12 @@ export function ProxyFormPageView({
                     size="2"
                     placeholder={t("proxy.remotePortPlaceholder")}
                     type="number"
+                    style={{ maxWidth: 240 }}
                     value={formData.remotePort}
                     onChange={(e) => onChange("remotePort", e.target.value)}
                     color={errors.remotePort ? "red" : undefined}
                   />
-                  <Text size="1" color="gray" mt="1">
+                  <Text size="1" color="gray" mt="1" as="p">
                     {t("proxy.remotePortDesc")}
                   </Text>
                 </FormItem>
@@ -624,6 +620,7 @@ export function ProxyFormPageView({
         editing={isEditing}
         label={t(isEditing ? "proxy.saveChanges" : "proxy.addProxy")}
         busyLabel={t(isEditing ? "proxy.saving" : "proxy.adding")}
+        errorMessage={Object.values(errors).find(Boolean) ? t("common.validationFailed") : undefined}
       />
     </div>
   );

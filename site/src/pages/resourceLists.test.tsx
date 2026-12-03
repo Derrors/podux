@@ -203,4 +203,32 @@ describe("responsive resource lists", () => {
     fireEvent.click(within(toolbar).getByRole("button", { name: "Enable" }));
     expect(props.runBatch).toHaveBeenCalledWith("enable");
   });
+  it("allows collapsing the mobile filter drawer even when filters are active", () => {
+    mockViewport(390);
+    const props = proxyProps();
+    props.hasFilters = true;
+    props.filters = { serverId: "s1", type: "all", state: "all" };
+    render(<ProxiesView {...props} />, { wrapper });
+
+    const toggle = screen.getByRole("button", { name: /Filters \(1\)/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("combobox", { name: "Filter by server" })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("combobox", { name: "Filter by server" })).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("combobox", { name: "Filter by server" })).toBeNull();
+  });
+  it("uses a two-column card grid for proxies on tablet widths (761-1199px)", () => {
+    mockViewport(900);
+    const props = proxyProps();
+    const { container } = render(<ProxiesView {...props} />, { wrapper });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(container.querySelector(".resource-cards--grid")).toBeTruthy();
+    expect(screen.getByText("Test proxy")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Filter by server" })).toBeTruthy();
+  });
 });

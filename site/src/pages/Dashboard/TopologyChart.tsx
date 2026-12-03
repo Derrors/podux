@@ -91,21 +91,7 @@ function StatusPill({
 }) {
   const scale = online ? "green" : neutral ? "gray" : "red";
   return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "2px 8px",
-        alignSelf: "flex-start",
-        maxWidth: "100%",
-        borderRadius: 999,
-        fontSize: 10,
-        fontWeight: 600,
-        background: `var(--${scale}-a3)`,
-        color: `var(--${scale}-11)`,
-      }}
-    >
+    <span className="topology-status-pill" data-tone={scale}>
       <Icon
         icon={online ? "lucide:circle-check" : neutral ? "lucide:pause" : "lucide:circle-x"}
         width="11"
@@ -646,8 +632,10 @@ export const TopologyChart = memo(function TopologyChart({ topology }: TopologyC
 
   if (servers.length === 0) {
     return (
-      <Flex direction="column" gap="3">
-        <Heading size="3">{t("dashboard.topology")}</Heading>
+      <Flex direction="column">
+        <Flex justify="between" align="center" gap="3" style={{ padding: "16px 20px" }}>
+          <Heading size="3">{t("dashboard.topology")}</Heading>
+        </Flex>
         <Flex direction="column" align="center" justify="center" gap="3" style={{ height: 240 }}>
           <Icon icon="lucide:network" color="var(--gray-7)" width="48" height="48" />
           <Flex direction="column" align="center" gap="1">
@@ -666,8 +654,14 @@ export const TopologyChart = memo(function TopologyChart({ topology }: TopologyC
   const containerH = Math.max(480, Math.min(900, totalRows * ROW_H + 80));
 
   return (
-    <Flex direction="column" gap="3">
-      <Flex justify="between" align="center" gap="3" wrap="wrap">
+    <Flex direction="column">
+      <Flex
+        justify="between"
+        align="center"
+        gap="3"
+        wrap="wrap"
+        style={{ padding: "14px 20px", borderBottom: "1px solid var(--gray-4)" }}
+      >
         <Heading size="3">{t("dashboard.topology")}</Heading>
         <Tooltip content={t("dashboard.topologyFullscreen")}>
           <IconButton
@@ -685,9 +679,7 @@ export const TopologyChart = memo(function TopologyChart({ topology }: TopologyC
         style={{
           position: "relative",
           height: containerH,
-          borderRadius: 12,
           overflow: "hidden",
-          border: "1px solid var(--gray-4)",
         }}
       >
         {!fullscreen && (
@@ -703,9 +695,14 @@ export const TopologyChart = memo(function TopologyChart({ topology }: TopologyC
           maxWidth="min(1600px, calc(100vw - 32px))"
           height="92vh"
           maxHeight="92vh"
-          style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}
+          style={{ display: "flex", flexDirection: "column", padding: 0, overflow: "hidden" }}
         >
-          <Flex justify="between" align="center" gap="3">
+          <Flex
+            justify="between"
+            align="center"
+            gap="3"
+            style={{ padding: "14px 20px", borderBottom: "1px solid var(--gray-4)" }}
+          >
             <Dialog.Title size="4" mb="0">
               {t("dashboard.topology")}
             </Dialog.Title>
@@ -719,9 +716,7 @@ export const TopologyChart = memo(function TopologyChart({ topology }: TopologyC
             style={{
               flex: 1,
               minHeight: 0,
-              borderRadius: 12,
               overflow: "hidden",
-              border: "1px solid var(--gray-4)",
             }}
           >
             {fullscreen && <TopologyFlow nodes={nodes} edges={edges} isDark={isDark} interactive />}

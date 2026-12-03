@@ -5,6 +5,7 @@ import i18n from "../../../i18n";
 import pb from "../../../lib/pocketbase";
 import { apiGet, apiPost } from "../../../lib/api";
 import { notifyError } from "../../../lib/notify";
+import { scrollToFirstFormError } from "../../../lib/formScroll";
 import { toast } from "sonner";
 import { REGEX } from "../../../lib/regex";
 import type { AuthScope } from "../../../types/server";
@@ -195,7 +196,13 @@ export function useServerForm() {
 
   const handleAuthChange = <K extends keyof ServerFormData["auth"]>(field: K, value: ServerFormData["auth"][K]) => {
     setFormData((prev) => ({ ...prev, auth: { ...prev.auth, [field]: value } }));
-    if (field === "oidcClientId" || field === "oidcTokenEndpoint" || field === "oidcAdditionalParams" || field === "oidcAudience") {
+    if (
+      field === "method" ||
+      field === "oidcClientId" ||
+      field === "oidcTokenEndpoint" ||
+      field === "oidcAdditionalParams" ||
+      field === "oidcAudience"
+    ) {
       setErrors((prev) => ({ ...prev, oidcClientId: "", oidcTokenEndpoint: "", oidcAdditionalParams: "" }));
     }
   };
@@ -264,7 +271,10 @@ export function useServerForm() {
   };
 
   const handleSubmit = async () => {
-    if (!validate(formData)) return;
+    if (!validate(formData)) {
+      scrollToFirstFormError();
+      return;
+    }
 
     try {
       setSubmitting(true);

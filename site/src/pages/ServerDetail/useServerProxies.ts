@@ -73,6 +73,9 @@ export function useServerProxies(serverId: string | undefined) {
     await mutations.run(async () => {
       try {
         await pb.collection("fh_proxies").update(proxy.id, { status: newStatus });
+        toast.success(
+          t(newStatus === "enabled" ? "proxy.statusEnabledSuccess" : "proxy.statusDisabledSuccess")
+        );
       } catch (err) {
         setStatus(proxy.id, proxy.status);
         const conflict = firstFieldError(err, t);

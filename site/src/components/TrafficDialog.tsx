@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Dialog, Flex, Spinner, Table, Text } from "@radix-ui/themes";
+import { Dialog, Flex, IconButton, Spinner, Table, Text } from "@radix-ui/themes";
+import { Icon } from "@iconify/react/offline";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiGet, getErrorMessage } from "../lib/api";
@@ -27,19 +28,21 @@ export function TrafficDialog({ proxyId, proxyName, open, onOpenChange }: Traffi
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Content maxWidth="640px">
-        <Dialog.Title>{t("traffic.title", { name: proxyName })}</Dialog.Title>
-        <Dialog.Description size="2" color="gray">
+        <Flex justify="between" align="start" gap="3">
+          <Dialog.Title mb="0" size="4" style={{ overflowWrap: "anywhere" }}>
+            {t("traffic.title", { name: proxyName })}
+          </Dialog.Title>
+          <Dialog.Close>
+            <IconButton variant="ghost" color="gray" aria-label={t("common.close")}>
+              <Icon icon="lucide:x" width="18" height="18" />
+            </IconButton>
+          </Dialog.Close>
+        </Flex>
+        <Dialog.Description size="2" color="gray" mt="1">
           {t("traffic.description")}
         </Dialog.Description>
         {/* Mounted per opening, so every opening loads fresh data. */}
         {open && <TrafficBody proxyId={proxyId} />}
-        <Flex justify="end" mt="4">
-          <Dialog.Close>
-            <Button variant="soft" color="gray">
-              {t("common.close")}
-            </Button>
-          </Dialog.Close>
-        </Flex>
       </Dialog.Content>
     </Dialog.Root>
   );
@@ -106,13 +109,17 @@ function TrafficBody({ proxyId }: { proxyId: string }) {
                     labelStyle={{ color: "var(--gray-12)" }}
                     itemStyle={{ color: "var(--gray-12)" }}
                   />
-                  <Legend wrapperStyle={{ color: "var(--gray-11)", fontSize: 12 }} />
+                  <Legend
+                    formatter={(value) => (
+                      <span style={{ color: "var(--gray-12)", fontSize: 12 }}>{value}</span>
+                    )}
+                  />
                   <Bar dataKey="in" name={t("traffic.in")} fill={IN_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
                   <Bar dataKey="out" name={t("traffic.out")} fill={OUT_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <Table.Root size="1" variant="surface">
+            <Table.Root size="1" variant="surface" className="resource-table">
               <Table.Header>
                 <Table.Row>
                   <Table.ColumnHeaderCell>{t("traffic.day")}</Table.ColumnHeaderCell>
@@ -123,9 +130,13 @@ function TrafficBody({ proxyId }: { proxyId: string }) {
               <Table.Body>
                 {[...rows].reverse().map((r) => (
                   <Table.Row key={r.day}>
-                    <Table.Cell>{r.day}</Table.Cell>
-                    <Table.Cell align="right">{formatBytes(r.in)}</Table.Cell>
-                    <Table.Cell align="right">{formatBytes(r.out)}</Table.Cell>
+                    <Table.Cell style={{ fontVariantNumeric: "tabular-nums" }}>{r.day}</Table.Cell>
+                    <Table.Cell align="right" style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {formatBytes(r.in)}
+                    </Table.Cell>
+                    <Table.Cell align="right" style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {formatBytes(r.out)}
+                    </Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>

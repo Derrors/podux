@@ -17,13 +17,14 @@ import { FormItem } from "../../../components/FormItem";
 import { PageHeader } from "../../../components/PageHeader";
 import { RadioCardGroup } from "../../../components/RadioCardGroup";
 import { SectionHeading } from "../../../components/SectionHeading";
+import { ServerOptionLabel } from "../../../components/ServerOptionLabel";
 import { FormActions } from "../../../components/FormActions";
 import type { ServerOption } from "../../Proxies/ProxyFormPage/useProxyForm";
 import type { FallbackOption, SecretProxyOption, VisitorFormData } from "./useVisitorForm";
 
 const visitorTypes = [
   { value: "stcp", label: "STCP", icon: "lucide:shield" },
-  { value: "sudp", label: "SUDP", icon: "lucide:shield-ellipsis" },
+  { value: "sudp", label: "SUDP", icon: "lucide:key-round" },
   { value: "xtcp", label: "XTCP", icon: "lucide:share-2" },
 ];
 
@@ -99,10 +100,10 @@ export function VisitorFormPageView({
                     }
                     style={{ width: "100%" }}
                   />
-                  <Select.Content>
+                  <Select.Content variant="soft">
                     {servers.map((s) => (
                       <Select.Item key={s.id} value={s.id}>
-                        {s.serverName}
+                        <ServerOptionLabel server={s} />
                       </Select.Item>
                     ))}
                   </Select.Content>
@@ -166,7 +167,7 @@ export function VisitorFormPageView({
                 <TextField.Root
                   size="2"
                   className="font-mono"
-                  placeholder="nas-abc123def456ghi"
+                  placeholder={t("visitor.serverNamePlaceholder")}
                   value={formData.serverName}
                   onChange={(e) => onChange("serverName", e.target.value)}
                   color={errors.serverName ? "red" : undefined}
@@ -277,7 +278,7 @@ export function VisitorFormPageView({
               {formData.type === "xtcp" && (
                 <Flex gap="3" wrap="wrap">
                   <Box className="min-w-[200px] flex-[2]">
-                    <FormItem label={t("visitor.fallbackTo")}>
+                    <FormItem label={t("visitor.fallbackTo")} error={errors.fallbackTo}>
                       <Select.Root
                         value={formData.fallbackTo || "none"}
                         onValueChange={(v) => onChange("fallbackTo", v === "none" ? "" : v)}
@@ -374,6 +375,7 @@ export function VisitorFormPageView({
         editing={isEditing}
         label={t(isEditing ? "proxy.saveChanges" : "visitor.add")}
         busyLabel={t(isEditing ? "proxy.saving" : "proxy.adding")}
+        errorMessage={Object.values(errors).find(Boolean) ? t("common.validationFailed") : undefined}
       />
     </div>
   );

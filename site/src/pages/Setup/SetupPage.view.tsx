@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Button, Callout, Flex, Heading, Text, TextField, Select } from "@radix-ui/themes";
+import { Button, Callout, Card, Flex, Heading, IconButton, Text, TextField, Select } from "@radix-ui/themes";
 import { AnimatePresence, motion } from "framer-motion";
 import { PageTransition } from "../../components/PageTransition";
 import { Loading } from "../../components/Loading";
 import { ThemeToggle } from "../../components/ThemeToggle";
-import { LanguageToggle } from "../../components/LanguageToggle";
 import { Icon } from "@iconify/react/offline";
 import logo from "../../assets/logo.webp";
 import { useTranslation } from "react-i18next";
@@ -55,112 +54,68 @@ export function SetupView({
       <Flex
         align="center"
         justify="center"
-        className="relative min-h-screen"
-        style={{ backgroundColor: "var(--gray-2)" }}
+        className="auth-page relative min-h-screen px-4 py-12"
       >
-        {/* Theme & Language Toggle Buttons */}
+        {/* Theme Toggle Button (language is selectable directly in the form) */}
         <Flex gap="2" className="absolute top-4 right-4">
           <ThemeToggle />
-          <LanguageToggle language={language} onChange={handleLanguageChange} />
         </Flex>
 
-        {/* Setup Form */}
-        <form onSubmit={handleSubmit} style={{ width: "420px" }}>
-          <Flex direction="column" gap="3">
-            {/* Logo & Title */}
-            <Flex direction="column" align="center" gap="2">
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-              >
+        {/* Setup Card */}
+        <Card size="4" className="auth-card">
+          <form onSubmit={handleSubmit}>
+            <Flex direction="column" gap="4">
+              {/* Logo & Title */}
+              <Flex direction="column" align="center" gap="2" mb="1">
                 <Flex align="center" gap="3">
-                  <motion.img
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 260,
-                      damping: 20,
-                      delay: 0.1,
-                    }}
-                    whileHover={{ scale: 1.1, rotate: 10 }}
-                    whileTap={{ scale: 0.95 }}
+                  <img
                     src={logo}
                     alt={t("common.logoAlt")}
-                    className="h-16 w-16 cursor-pointer rounded-2xl object-contain"
+                    className="console-brand__logo h-12 w-12 object-contain"
                   />
                   <Heading size="6">Podux</Heading>
                 </Flex>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3, duration: 0.5 }}
-              >
-                <Heading size="4" align="center">
+                <Text size="2" color="gray" align="center">
                   {t("setup.title")}
-                </Heading>
-              </motion.div>
-            </Flex>
+                </Text>
+              </Flex>
 
-            {/* Error Message */}
-            <AnimatePresence mode="wait">
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, x: 0 }}
-                  animate={{ opacity: 1, x: [0, -5, 5, -5, 5, 0] }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.4, ease: "easeInOut" }}
-                >
-                  <Callout.Root color="red">
-                    <Callout.Icon>
-                      <Icon icon="lucide:alert-circle" />
-                    </Callout.Icon>
-                    <Callout.Text>{error}</Callout.Text>
-                  </Callout.Root>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              {/* Error Message */}
+              <AnimatePresence mode="wait">
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Callout.Root color="red" size="1" role="alert">
+                      <Callout.Icon>
+                        <Icon icon="lucide:alert-circle" width="16" height="16" />
+                      </Callout.Icon>
+                      <Callout.Text>{error}</Callout.Text>
+                    </Callout.Root>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-            {/* Language Selection */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.4 }}
-            >
+              {/* Language Selection */}
               <Flex direction="column" gap="1">
-                <Text as="label" size="3" weight="medium">
+                <Text as="label" size="2" weight="medium">
                   {t("setup.language")}
                 </Text>
                 <Select.Root value={language} onValueChange={handleLanguageChange}>
                   <Select.Trigger className="w-full" />
                   <Select.Content>
-                    <Select.Item value="en">
-                      <Flex align="center" gap="2">
-                        <Icon icon="circle-flags:us" width="16" />
-                        {t("language.en")}
-                      </Flex>
-                    </Select.Item>
-                    <Select.Item value="zh">
-                      <Flex align="center" gap="2">
-                        <Icon icon="circle-flags:cn" width="16" />
-                        {t("language.zh")}
-                      </Flex>
-                    </Select.Item>
+                    <Select.Item value="en">{t("language.en")}</Select.Item>
+                    <Select.Item value="zh">{t("language.zh")}</Select.Item>
                   </Select.Content>
                 </Select.Root>
               </Flex>
-            </motion.div>
 
-            {/* Email Field */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.4 }}
-            >
+              {/* Email Field */}
               <Flex direction="column" gap="1">
-                <Text as="label" size="3" weight="medium">
+                <Text as="label" size="2" weight="medium">
                   {t("setup.adminEmail")}
                 </Text>
                 <TextField.Root
@@ -172,20 +127,14 @@ export function SetupView({
                   required
                 >
                   <TextField.Slot>
-                    <Icon icon="lucide:mail" />
+                    <Icon icon="lucide:mail" width="16" height="16" />
                   </TextField.Slot>
                 </TextField.Root>
               </Flex>
-            </motion.div>
 
-            {/* Password Field */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7, duration: 0.4 }}
-            >
+              {/* Password Field */}
               <Flex direction="column" gap="1">
-                <Text as="label" size="3" weight="medium">
+                <Text as="label" size="2" weight="medium">
                   {t("setup.password")}
                 </Text>
                 <TextField.Root
@@ -197,27 +146,29 @@ export function SetupView({
                   required
                 >
                   <TextField.Slot>
-                    <Icon icon="lucide:key-round" />
+                    <Icon icon="lucide:key-round" width="16" height="16" />
                   </TextField.Slot>
-                  <TextField.Slot>
-                    <Icon
-                      icon={showPassword ? "lucide:eye-off" : "lucide:eye"}
-                      style={{ cursor: "pointer" }}
+                  <TextField.Slot side="right">
+                    <IconButton
+                      type="button"
+                      size="1"
+                      variant="ghost"
+                      color="gray"
                       onClick={() => setShowPassword(!showPassword)}
-                    />
+                      aria-label={t(showPassword ? "common.hideValue" : "common.showValue", {
+                        field: t("setup.password"),
+                      })}
+                      aria-pressed={showPassword}
+                    >
+                      <Icon icon={showPassword ? "lucide:eye-off" : "lucide:eye"} width="15" height="15" />
+                    </IconButton>
                   </TextField.Slot>
                 </TextField.Root>
               </Flex>
-            </motion.div>
 
-            {/* Confirm Password Field */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.4 }}
-            >
+              {/* Confirm Password Field */}
               <Flex direction="column" gap="1">
-                <Text as="label" size="3" weight="medium">
+                <Text as="label" size="2" weight="medium">
                   {t("setup.confirmPassword")}
                 </Text>
                 <TextField.Root
@@ -229,35 +180,38 @@ export function SetupView({
                   required
                 >
                   <TextField.Slot>
-                    <Icon icon="lucide:key-round" />
+                    <Icon icon="lucide:key-round" width="16" height="16" />
                   </TextField.Slot>
-                  <TextField.Slot>
-                    <Icon
-                      icon={showConfirmPassword ? "lucide:eye-off" : "lucide:eye"}
-                      style={{ cursor: "pointer" }}
+                  <TextField.Slot side="right">
+                    <IconButton
+                      type="button"
+                      size="1"
+                      variant="ghost"
+                      color="gray"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    />
+                      aria-label={t(showConfirmPassword ? "common.hideValue" : "common.showValue", {
+                        field: t("setup.confirmPassword"),
+                      })}
+                      aria-pressed={showConfirmPassword}
+                    >
+                      <Icon
+                        icon={showConfirmPassword ? "lucide:eye-off" : "lucide:eye"}
+                        width="15"
+                        height="15"
+                      />
+                    </IconButton>
                   </TextField.Slot>
                 </TextField.Root>
               </Flex>
-            </motion.div>
 
-            {/* Submit Button */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9, duration: 0.4 }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full"
-            >
-              <Button size="3" type="submit" className="!w-full cursor-pointer">
-                <Icon icon="lucide:check-circle" />
+              {/* Submit Button */}
+              <Button size="3" type="submit" className="!w-full cursor-pointer mt-1">
+                <Icon icon="lucide:check-circle" width="16" height="16" />
                 {t("setup.complete")}
               </Button>
-            </motion.div>
-          </Flex>
-        </form>
+            </Flex>
+          </form>
+        </Card>
       </Flex>
     </PageTransition>
   );

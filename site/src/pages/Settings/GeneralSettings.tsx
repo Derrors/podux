@@ -76,7 +76,7 @@ export function GeneralSettings() {
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="4" className="settings-form-narrow">
       <Heading size="4">{t("settings.generalSettings")}</Heading>
 
       <Separator size="4" />
@@ -102,7 +102,7 @@ export function GeneralSettings() {
                   })
                 }
                 size="2"
-                style={{ flex: 1 }}
+                style={{ width: 160 }}
               />
               <Text size="2" color="gray">
                 {t("settings.seconds")}
@@ -127,7 +127,7 @@ export function GeneralSettings() {
                   })
                 }
                 size="2"
-                style={{ flex: 1 }}
+                style={{ width: 160 }}
               />
               <Text size="2" color="gray">
                 {t("settings.seconds")}

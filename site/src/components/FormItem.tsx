@@ -12,7 +12,7 @@ interface FormItemProps {
 
 function FormItem({ label, error, required, animate, children }: FormItemProps) {
   const content = (
-    <Box>
+    <Box data-form-error={error ? "true" : undefined}>
       <Text as="label" size="2" weight="medium" mb="1" style={{ display: "block" }}>
         {label} {required && <Text color="red">*</Text>}
       </Text>
@@ -25,7 +25,7 @@ function FormItem({ label, error, required, animate, children }: FormItemProps) 
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
           >
-            <Text color="red" size="1" mt="1" style={{ display: "block" }}>
+            <Text color="red" size="1" mt="1" role="alert" style={{ display: "block" }}>
               {error}
             </Text>
           </motion.div>

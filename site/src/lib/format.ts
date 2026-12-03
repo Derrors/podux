@@ -45,3 +45,47 @@ export const formatDuration = (ms: number): string => {
   if (hours < 48) return `${hours}h`;
   return `${Math.round(hours / 24)}d`;
 };
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function toDate(value: string | Date | number): Date {
+  if (value instanceof Date) return value;
+  if (typeof value === "number") return new Date(value);
+  return new Date(value.includes("T") ? value : value.replace(" ", "T"));
+}
+
+/**
+ * Locale-aware timestamp (24-hour "YYYY-MM-DD HH:mm:ss" in Chinese, clean 24-hour date/time in English).
+ */
+export const formatDateTime = (
+  value: string | Date | number | null | undefined,
+  locale: string
+): string => {
+  if (value === null || value === undefined || value === "") return "—";
+  const d = toDate(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  if (locale.startsWith("zh")) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+};
+
+/** Compact 24-hour clock time ("HH:mm" or "HH:mm:ss") consistent across locales and charts. */
+export const formatClockTime = (
+  value: string | Date | number,
+  withSeconds = false
+): string => {
+  const d = toDate(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return withSeconds
+    ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
+    : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};

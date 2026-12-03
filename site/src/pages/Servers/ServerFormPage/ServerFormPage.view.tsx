@@ -175,6 +175,11 @@ export function ServerFormPageView({
                     <Select.Item value="built-in">
                       {t("server.builtIn")} {frpVersion && `(${frpVersion})`}
                     </Select.Item>
+                    {formData.serverVersion && formData.serverVersion !== "built-in" && (
+                      <Select.Item value={formData.serverVersion}>
+                        {t("server.versionFallback", { version: formData.serverVersion })}
+                      </Select.Item>
+                    )}
                   </Select.Content>
                 </Select.Root>
               </FormItem>
@@ -191,7 +196,7 @@ export function ServerFormPageView({
               icon="lucide:lock"
             />
             <Flex direction="column" gap="4">
-              <FormItem label={t("server.authentication")} required>
+              <FormItem label={t("server.authMethod")} required>
                 <RadioCardGroup
                   options={[
                     { value: "none", label: t("server.authMethodNone"), icon: "lucide:ban" },
@@ -227,11 +232,19 @@ export function ServerFormPageView({
                       onChange={(e) => onAuthChange("token", e.target.value)}
                     >
                       <TextField.Slot side="right">
-                        <Icon
-                          icon={showToken ? "lucide:eye-off" : "lucide:eye"}
-                          className="cursor-pointer"
+                        <IconButton
+                          type="button"
+                          size="1"
+                          variant="ghost"
+                          color="gray"
                           onClick={() => setShowToken(!showToken)}
-                        />
+                          aria-label={t(showToken ? "common.hideValue" : "common.showValue", {
+                            field: t("server.token"),
+                          })}
+                          aria-pressed={showToken}
+                        >
+                          <Icon icon={showToken ? "lucide:eye-off" : "lucide:eye"} width="14" height="14" />
+                        </IconButton>
                       </TextField.Slot>
                     </TextField.Root>
                   </FormItem>
@@ -248,10 +261,57 @@ export function ServerFormPageView({
             </Flex>
           </section>
 
+          <Separator size="4" />
+
+          {/* ── 描述 & 其他 ── */}
+          <section>
+            <SectionHeading
+              id="section-misc"
+              title={t("proxy.descriptionLabel")}
+              icon="lucide:file-text"
+            />
+            <Flex direction="column" gap="4">
+              <FormItem label={t("server.descriptionLabel")}>
+                <TextArea
+                  size="2"
+                  placeholder={t("server.descriptionPlaceholder")}
+                  value={formData.description}
+                  onChange={(e) => onChange("description", e.target.value)}
+                  className="min-h-[80px]"
+                />
+              </FormItem>
+
+              <Flex justify="between" align="center" gap="3">
+                <Box>
+                  <Text size="2" weight="medium">
+                    {t("server.autoConnection")}
+                  </Text>
+                  <Text as="p" size="1" color="gray">
+                    {t("server.autoConnectionDesc")}
+                  </Text>
+                </Box>
+                <Switch
+                  size="2"
+                  checked={formData.autoConnection}
+                  onCheckedChange={(v) => onChange("autoConnection", v)}
+                />
+              </Flex>
+            </Flex>
+          </section>
+
+          <DashboardSection
+            dashboard={formData.dashboard}
+            testing={testingDashboard}
+            onChange={onDashboardChange}
+            onTest={onTestDashboard}
+            probePublicHTTPS={formData.probePublicHTTPS}
+            onProbePublicHTTPSChange={(v) => onChange("probePublicHTTPS", v)}
+          />
+
           <AdvancedSection
             title={t("server.advancedOptions")}
             description={t("server.advancedDesc")}
-            defaultOpen={isEditing}
+            defaultOpen={isEditing || Object.keys(formData.metadatas).length > 0}
           >
             {/* ── 日志 ── */}
             <section>
@@ -420,59 +480,15 @@ export function ServerFormPageView({
                 </FormItem>
               </Flex>
             </section>
-          </AdvancedSection>
-          <DashboardSection
-            dashboard={formData.dashboard}
-            testing={testingDashboard}
-            onChange={onDashboardChange}
-            onTest={onTestDashboard}
-            probePublicHTTPS={formData.probePublicHTTPS}
-            onProbePublicHTTPSChange={(v) => onChange("probePublicHTTPS", v)}
-          />
 
-          <Separator size="4" />
+            <Separator size="4" />
 
-          {/* ── 描述 & 其他 ── */}
-          <section>
-            <SectionHeading
-              id="section-misc"
-              title={t("proxy.descriptionLabel")}
-              icon="lucide:file-text"
-            />
-            <Flex direction="column" gap="4">
-              <FormItem label={t("server.descriptionLabel")}>
-                <TextArea
-                  size="2"
-                  placeholder={t("server.descriptionPlaceholder")}
-                  value={formData.description}
-                  onChange={(e) => onChange("description", e.target.value)}
-                  className="min-h-[80px]"
-                />
-              </FormItem>
-
-              <Flex justify="between" align="center">
-                <Box>
-                  <Text size="2" weight="medium">
-                    {t("server.autoConnection")}
-                  </Text>
-                  <Text as="p" size="1" color="gray">
-                    {t("server.autoConnectionDesc")}
-                  </Text>
-                </Box>
-                <Switch
-                  size="2"
-                  checked={formData.autoConnection}
-                  onCheckedChange={(v) => onChange("autoConnection", v)}
-                />
-              </Flex>
-            </Flex>
-          </section>
-
-          <AdvancedSection
-            title={t("server.metadatas")}
-            defaultOpen={Object.keys(formData.metadatas).length > 0}
-          >
             <section>
+              <SectionHeading
+                id="section-metadatas"
+                title={t("server.metadatas")}
+                icon="lucide:tags"
+              />
               <Flex direction="column" gap="4">
                 <Table.Root variant="surface">
                   <Table.Header>
@@ -491,6 +507,7 @@ export function ServerFormPageView({
                           <IconButton
                             variant="ghost"
                             color="red"
+                            aria-label={t("common.delete")}
                             onClick={() => handleRemoveMetadata(key)}
                           >
                             <Icon icon="lucide:trash" />
@@ -510,15 +527,15 @@ export function ServerFormPageView({
                   </Table.Body>
                 </Table.Root>
 
-                <Flex gap="2">
+                <Flex gap="2" wrap="wrap">
                   <TextField.Root
-                    className="flex-1"
+                    className="min-w-[140px] flex-1"
                     placeholder={t("server.metadataKeyPlaceholder")}
                     value={newMetaKey}
                     onChange={(e) => setNewMetaKey(e.target.value)}
                   />
                   <TextField.Root
-                    className="flex-1"
+                    className="min-w-[140px] flex-1"
                     placeholder={t("server.metadataValuePlaceholder")}
                     value={newMetaValue}
                     onChange={(e) => setNewMetaValue(e.target.value)}
@@ -540,6 +557,7 @@ export function ServerFormPageView({
         editing={isEditing}
         label={t(isEditing ? "server.saveChanges" : "server.addServer")}
         busyLabel={t(isEditing ? "server.saving" : "server.adding")}
+        errorMessage={Object.values(errors).find(Boolean) ? t("common.validationFailed") : undefined}
       />
     </div>
   );

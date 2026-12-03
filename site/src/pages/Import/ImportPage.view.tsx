@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
   Box,
   Button,
@@ -15,6 +16,7 @@ import {
   Tabs,
 } from "@radix-ui/themes";
 import { Icon } from "@iconify/react/offline";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "../../components/PageHeader";
@@ -33,28 +35,32 @@ function StepIndicator({ current }: { current: number }) {
     { label: t("import.step3Label"), icon: "lucide:check-circle" },
   ];
   return (
-    <Flex align="center" gap="0" mb="6">
+    <Flex
+      align="center"
+      justify="between"
+      gap="2"
+      style={{ maxWidth: 440, margin: "0 auto 24px" }}
+    >
       {steps.map((s, i) => {
         const idx = i + 1;
         const done = current > idx;
         const active = current === idx;
         return (
-          <Flex key={idx} align="center" style={{ flex: 1 }}>
-            <Flex direction="column" align="center" gap="1" style={{ flex: 1 }}>
-              <Box
+          <Fragment key={idx}>
+            <Flex direction="column" align="center" gap="1" style={{ width: 64, flexShrink: 0 }}>
+              <Flex
+                align="center"
+                justify="center"
                 style={{
                   width: 36,
                   height: 36,
                   borderRadius: "50%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                   background: done
                     ? "var(--green-9)"
                     : active
                       ? "var(--accent-9)"
                       : "var(--gray-4)",
-                  color: done || active ? "white" : "var(--gray-9)",
+                  color: done || active ? "white" : "var(--gray-11)",
                   transition: "background 0.3s",
                 }}
               >
@@ -63,8 +69,13 @@ function StepIndicator({ current }: { current: number }) {
                 ) : (
                   <Icon icon={s.icon} width="16" height="16" />
                 )}
-              </Box>
-              <Text size="1" color={active ? "blue" : "gray"} weight={active ? "bold" : "regular"}>
+              </Flex>
+              <Text
+                size="1"
+                color={active ? "blue" : "gray"}
+                weight={active ? "bold" : "regular"}
+                align="center"
+              >
                 {s.label}
               </Text>
             </Flex>
@@ -79,7 +90,7 @@ function StepIndicator({ current }: { current: number }) {
                 }}
               />
             )}
-          </Flex>
+          </Fragment>
         );
       })}
     </Flex>
@@ -184,10 +195,6 @@ function Step2({
                  setImportVisitors,
                  overwriteVisitors,
                  setOverwriteVisitors,
-                 visitorCount,
-                 importing,
-                 handleExecute,
-                 goBack,
                }: Pick<
   ImportViewProps,
   | "preview"
@@ -205,10 +212,6 @@ function Step2({
   | "setImportVisitors"
   | "overwriteVisitors"
   | "setOverwriteVisitors"
-  | "visitorCount"
-  | "importing"
-  | "handleExecute"
-  | "goBack"
 >) {
   const { t } = useTranslation();
   if (!preview) return null;
@@ -219,7 +222,7 @@ function Step2({
   const tls = preview.server.transport.tls as Record<string, unknown> | undefined;
 
   return (
-    <Flex direction="column" gap="5">
+    <Flex direction="column" gap="6">
       {/* ── Import warnings ── */}
       {preview.warnings?.map((code) => (
         <Callout.Root key={code} color="amber" size="1" role="alert">
@@ -232,10 +235,10 @@ function Step2({
       ))}
 
       {/* ── Server Section ── */}
-      <Card>
+      <section>
         <Flex direction="column" gap="3">
           {/* Header */}
-          <Flex align="center" gap="2" mb="1">
+          <Flex align="center" gap="2">
             <Icon icon="lucide:server" width="18" height="18" color="var(--accent-9)" />
             <Text size="3" weight="bold">
               {t("import.serverSection")}
@@ -247,8 +250,6 @@ function Step2({
               </Badge>
             )}
           </Flex>
-
-          <Separator size="4" />
 
           {/* Duplicate warning */}
           {preview.server.isDuplicate && (
@@ -273,8 +274,8 @@ function Step2({
               {/* General */}
               <Tabs.Content value="general">
                 <Flex direction="column" gap="3">
-                  <Flex gap="3">
-                    <Box style={{ flex: 1 }}>
+                  <Flex gap="4" wrap="wrap">
+                    <Box style={{ flex: "1 1 220px" }}>
                       <Text size="1" color="gray" mb="1" as="div">
                         {t("import.serverName")}
                       </Text>
@@ -285,13 +286,15 @@ function Step2({
                         placeholder={t("import.serverNamePlaceholder")}
                       />
                     </Box>
-                    <Box style={{ flex: 1 }}>
+                    <Box style={{ flex: "1 1 220px" }}>
                       <Text size="1" color="gray" mb="1" as="div">
                         {t("import.serverAddr")}
                       </Text>
-                      <Text size="2" style={{ fontFamily: "monospace", lineHeight: "32px" }}>
-                        {preview.server.serverAddr}:{preview.server.serverPort}
-                      </Text>
+                      <Flex align="center" style={{ minHeight: 32 }}>
+                        <Text size="2" className="font-mono break-all">
+                          {preview.server.serverAddr}:{preview.server.serverPort}
+                        </Text>
+                      </Flex>
                     </Box>
                   </Flex>
                   <Flex gap="3">
@@ -408,8 +411,7 @@ function Step2({
           </Tabs.Root>
 
           {/* Import controls */}
-          <Separator size="4" />
-          <Flex gap="6" align="center" wrap="wrap">
+          <Flex gap="6" align="center" wrap="wrap" pt="1">
             <Flex align="center" gap="2">
               <Switch checked={importServer} onCheckedChange={setImportServer} size="1" />
               <Text size="2">{t("import.importServer")}</Text>
@@ -424,12 +426,14 @@ function Step2({
             )}
           </Flex>
         </Flex>
-      </Card>
+      </section>
+
+      <Separator size="4" />
 
       {/* ── Proxy Section ── */}
-      <Card>
+      <section>
         <Flex direction="column" gap="3">
-          <Flex align="center" justify="between" mb="1">
+          <Flex align="center" justify="between" wrap="wrap" gap="2">
             <Flex align="center" gap="2">
               <Icon icon="lucide:network" width="18" height="18" color="var(--accent-9)" />
               <Text size="3" weight="bold">
@@ -439,219 +443,190 @@ function Step2({
                 {preview.proxies.length}
               </Badge>
             </Flex>
-            <Flex gap="2">
-              <Button size="1" variant="soft" onClick={() => selectAllProxies(true)}>
-                {t("import.selectAll")}
-              </Button>
-              <Button size="1" variant="soft" color="gray" onClick={() => selectAllProxies(false)}>
-                {t("import.deselectAll")}
-              </Button>
-            </Flex>
+            <Text size="1" color="gray" className="tabular-nums">
+              {t("import.selectedCount", { count: selectedProxiesCount })}
+            </Text>
           </Flex>
-
-          <Separator size="4" />
 
           {preview.proxies.length === 0 ? (
             <Text size="2" color="gray" align="center" as="div" style={{ padding: "1rem 0" }}>
               {t("import.noProxies")}
             </Text>
           ) : (
-            <Table.Root variant="surface">
-              <Table.Header>
-                <Table.Row>
-                  <Table.ColumnHeaderCell width="40px">
-                    <Checkbox
-                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                      onCheckedChange={(v) => selectAllProxies(v === true)}
-                    />
-                  </Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("common.type")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("import.local")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("import.remote")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("common.status")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("import.overwrite")}</Table.ColumnHeaderCell>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {preview.proxies.map((proxy) => {
-                  const sel = proxySelections.find((s) => s.name === proxy.name);
-                  const isImport = sel?.import ?? true;
-                  const isOverwrite = sel?.overwrite ?? false;
-                  return (
-                    <Table.Row key={proxy.name} style={{ opacity: isImport ? 1 : 0.45 }}>
-                      <Table.Cell>
-                        <Checkbox
-                          checked={isImport}
-                          onCheckedChange={(v) =>
-                            updateProxySelection(proxy.name, "import", v === true)
-                          }
-                        />
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Flex align="center" gap="2">
+            <div className="overflow-x-auto">
+              <Table.Root variant="surface" className="whitespace-nowrap">
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeaderCell width="40px">
+                      <Checkbox
+                        checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                        onCheckedChange={(v) => selectAllProxies(v === true)}
+                      />
+                    </Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("common.type")}</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("import.local")}</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("import.remote")}</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("common.status")}</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>{t("import.overwrite")}</Table.ColumnHeaderCell>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {preview.proxies.map((proxy) => {
+                    const sel = proxySelections.find((s) => s.name === proxy.name);
+                    const isImport = sel?.import ?? true;
+                    const isOverwrite = sel?.overwrite ?? false;
+                    return (
+                      <Table.Row key={proxy.name} style={{ opacity: isImport ? 1 : 0.45 }}>
+                        <Table.Cell>
+                          <Checkbox
+                            checked={isImport}
+                            onCheckedChange={(v) =>
+                              updateProxySelection(proxy.name, "import", v === true)
+                            }
+                          />
+                        </Table.Cell>
+                        <Table.Cell>
                           <Text size="2" weight="medium">
                             {proxy.name}
                           </Text>
-                          {proxy.isDuplicate && (
-                            <Badge color="orange" variant="soft" size="1">
-                              <Icon icon="lucide:alert-triangle" width="11" height="11" />
-                              {t("import.duplicate")}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Badge variant="surface" size="1">
+                            {proxy.type}
+                          </Badge>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Text size="2" className="font-mono tabular-nums">
+                            {proxy.localIP || "127.0.0.1"}:{proxy.localPort || "-"}
+                          </Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Text size="2" className="font-mono tabular-nums">
+                            {proxy.remotePort || proxy.subdomain || proxy.customDomains?.[0] || "-"}
+                          </Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                          {proxy.isDuplicate ? (
+                            isImport && isOverwrite ? (
+                              <Badge color="orange" variant="soft" size="1">
+                                {t("import.overwriteWillReplace")}
+                              </Badge>
+                            ) : (
+                              <Badge color="amber" variant="soft" size="1">
+                                {t("import.overwriteWillSkip")}
+                              </Badge>
+                            )
+                          ) : (
+                            <Badge color="green" variant="soft" size="1">
+                              {t("import.new")}
                             </Badge>
                           )}
-                        </Flex>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Badge variant="surface" size="1">
-                          {proxy.type}
-                        </Badge>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Text size="2" className="font-mono">
-                          {proxy.localIP || "127.0.0.1"}:{proxy.localPort || "-"}
-                        </Text>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Text size="2" className="font-mono">
-                          {proxy.remotePort || proxy.subdomain || proxy.customDomains?.[0] || "-"}
-                        </Text>
-                      </Table.Cell>
-                      <Table.Cell>
-                        {proxy.isDuplicate ? (
-                          <Badge color="orange" variant="soft" size="1">
-                            {t("import.exists")}
-                          </Badge>
-                        ) : (
-                          <Badge color="green" variant="soft" size="1">
-                            {t("import.new")}
-                          </Badge>
-                        )}
-                      </Table.Cell>
-                      <Table.Cell>
-                        {proxy.isDuplicate && isImport ? (
-                          <Switch
-                            size="1"
-                            checked={isOverwrite}
-                            onCheckedChange={(v) =>
-                              updateProxySelection(proxy.name, "overwrite", v)
-                            }
-                          />
-                        ) : (
-                          <Text size="1" color="gray">
-                            —
-                          </Text>
-                        )}
-                      </Table.Cell>
-                    </Table.Row>
-                  );
-                })}
-              </Table.Body>
-            </Table.Root>
+                        </Table.Cell>
+                        <Table.Cell>
+                          {proxy.isDuplicate && isImport ? (
+                            <Switch
+                              size="1"
+                              checked={isOverwrite}
+                              onCheckedChange={(v) =>
+                                updateProxySelection(proxy.name, "overwrite", v)
+                              }
+                            />
+                          ) : (
+                            <Text size="1" color="gray">
+                              —
+                            </Text>
+                          )}
+                        </Table.Cell>
+                      </Table.Row>
+                    );
+                  })}
+                </Table.Body>
+              </Table.Root>
+            </div>
           )}
-
-          <Flex justify="end" gap="2" mt="2">
-            <Text size="1" color="gray" style={{ alignSelf: "center" }}>
-              {t("import.selectedCount", { count: selectedProxiesCount })}
-            </Text>
-          </Flex>
         </Flex>
-      </Card>
+      </section>
 
       {/* ── Visitor Section ── */}
       {preview.visitors && preview.visitors.length > 0 && (
-        <Card>
-          <Flex direction="column" gap="3">
-            <Flex align="center" justify="between" wrap="wrap" gap="2">
-              <Flex align="center" gap="2">
-                <Icon icon="lucide:door-open" width="18" height="18" color="var(--accent-9)" />
-                <Text size="3" weight="bold">
-                  {t("import.visitorSection")}
-                </Text>
-                <Badge variant="surface" size="1">
-                  {preview.visitors.length}
-                </Badge>
-              </Flex>
-              <Flex gap="4" align="center" wrap="wrap">
-                <Text as="label" size="2">
-                  <Flex gap="2" align="center">
-                    <Checkbox checked={importVisitors} onCheckedChange={(v) => setImportVisitors(v === true)} />
-                    {t("import.importVisitors")}
-                  </Flex>
-                </Text>
-                {importVisitors && preview.visitors.some((v) => v.isDuplicate) && (
+        <>
+          <Separator size="4" />
+          <section>
+            <Flex direction="column" gap="3">
+              <Flex align="center" justify="between" wrap="wrap" gap="2">
+                <Flex align="center" gap="2">
+                  <Icon icon="lucide:door-open" width="18" height="18" color="var(--accent-9)" />
+                  <Text size="3" weight="bold">
+                    {t("import.visitorSection")}
+                  </Text>
+                  <Badge variant="surface" size="1">
+                    {preview.visitors.length}
+                  </Badge>
+                </Flex>
+                <Flex gap="4" align="center" wrap="wrap">
                   <Text as="label" size="2">
                     <Flex gap="2" align="center">
-                      <Switch size="1" checked={overwriteVisitors} onCheckedChange={setOverwriteVisitors} />
-                      {t("import.overwriteVisitors")}
+                      <Checkbox checked={importVisitors} onCheckedChange={(v) => setImportVisitors(v === true)} />
+                      {t("import.importVisitors")}
                     </Flex>
                   </Text>
-                )}
+                  {importVisitors && preview.visitors.some((v) => v.isDuplicate) && (
+                    <Text as="label" size="2">
+                      <Flex gap="2" align="center">
+                        <Switch size="1" checked={overwriteVisitors} onCheckedChange={setOverwriteVisitors} />
+                        {t("import.overwriteVisitors")}
+                      </Flex>
+                    </Text>
+                  )}
+                </Flex>
               </Flex>
+              <div className="overflow-x-auto">
+                <Table.Root variant="surface" className="whitespace-nowrap" style={{ opacity: importVisitors ? 1 : 0.45 }}>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>{t("common.type")}</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>{t("visitor.target")}</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>{t("visitor.localAddress")}</Table.ColumnHeaderCell>
+                      <Table.ColumnHeaderCell>{t("common.status")}</Table.ColumnHeaderCell>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {preview.visitors.map((v) => (
+                      <Table.Row key={v.name}>
+                        <Table.Cell>
+                          <Text size="2" weight="medium">{v.name}</Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Badge variant="surface" size="1">{v.type}</Badge>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Text size="2" className="font-mono">{v.serverName}</Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Text size="2" className="font-mono tabular-nums">
+                            {v.bindAddr || "127.0.0.1"}:{v.bindPort || "-"}
+                          </Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Badge color={v.isDuplicate ? "orange" : "green"} variant="soft" size="1">
+                            {v.isDuplicate
+                              ? importVisitors && overwriteVisitors
+                                ? t("import.overwriteWillReplace")
+                                : t("import.overwriteWillSkip")
+                              : t("import.new")}
+                          </Badge>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Root>
+              </div>
             </Flex>
-            <Separator size="4" />
-            <Table.Root variant="surface" style={{ opacity: importVisitors ? 1 : 0.45 }}>
-              <Table.Header>
-                <Table.Row>
-                  <Table.ColumnHeaderCell>{t("common.name")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("common.type")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("visitor.target")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("visitor.localAddress")}</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>{t("common.status")}</Table.ColumnHeaderCell>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {preview.visitors.map((v) => (
-                  <Table.Row key={v.name}>
-                    <Table.Cell>
-                      <Text size="2" weight="medium">{v.name}</Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Badge variant="surface" size="1">{v.type}</Badge>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text size="2" className="font-mono">{v.serverName}</Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text size="2" className="font-mono">
-                        {v.bindAddr || "127.0.0.1"}:{v.bindPort || "-"}
-                      </Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Badge color={v.isDuplicate ? "orange" : "green"} variant="soft" size="1">
-                        {v.isDuplicate ? t("import.exists") : t("import.new")}
-                      </Badge>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
-          </Flex>
-        </Card>
+          </section>
+        </>
       )}
-
-      {/* ── Actions ── */}
-      <Flex justify="between">
-        <Button variant="soft" color="gray" size="2" onClick={goBack}>
-          <Icon icon="lucide:arrow-left" width="14" height="14" />
-          {t("common.back")}
-        </Button>
-        <Button
-          size="2"
-          onClick={handleExecute}
-          disabled={importing || (!importServer && selectedProxiesCount === 0 && !(importVisitors && visitorCount > 0))}
-          style={{
-            background: "linear-gradient(135deg, var(--accent-9) 0%, var(--accent-10) 100%)",
-            color: "white",
-          }}
-        >
-          {importing ? (
-            <Icon icon="lucide:loader-2" width="14" height="14" className="animate-spin" />
-          ) : (
-            <Icon icon="lucide:download" width="14" height="14" />
-          )}
-          {importing ? t("import.importing") : t("import.confirmImport")}
-        </Button>
-      </Flex>
     </Flex>
   );
 }
@@ -732,20 +707,15 @@ function Step3({ result, handleReset }: Pick<ImportViewProps, "result" | "handle
       </Card>
 
       <Flex gap="3">
-        <Button variant="soft" size="2" onClick={handleReset}>
+        <Button variant="soft" color="gray" size="2" onClick={handleReset}>
           <Icon icon="lucide:plus" width="14" height="14" />
           {t("import.importAnother")}
         </Button>
-        <Button
-          size="2"
-          onClick={() => (window.location.href = "/servers")}
-          style={{
-            background: "linear-gradient(135deg, var(--accent-9) 0%, var(--accent-10) 100%)",
-            color: "white",
-          }}
-        >
-          <Icon icon="lucide:server" width="14" height="14" />
-          {t("import.viewServers")}
+        <Button asChild size="2">
+          <Link to="/servers">
+            <Icon icon="lucide:server" width="14" height="14" />
+            {t("import.viewServers")}
+          </Link>
         </Button>
       </Flex>
     </Flex>
@@ -758,62 +728,81 @@ function Step3({ result, handleReset }: Pick<ImportViewProps, "result" | "handle
 export function ImportPageView(props: ImportViewProps) {
   const { t } = useTranslation();
   const { step, visible } = props;
+  const hasStickyActions = step === 2 && Boolean(props.preview);
 
   return (
-    <Flex direction="column" gap="5" className="flex flex-1 flex-col">
-      <PageHeader
-        title={t("import.title")}
-        visible={visible}
-      />
+    <div className="console-form">
+      <PageHeader title={t("import.title")} visible={visible} />
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-        transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
+        initial={{ opacity: 0, y: 16 }}
+        animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+        transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
+        className={hasStickyActions ? "console-form__body" : "console-form__body console-form__body--standalone"}
       >
-        <Card>
-          <Box p="2">
-            <StepIndicator current={step} />
+        <StepIndicator current={step} />
 
-            {step === 1 && (
-              <Step1
-                tomlContent={props.tomlContent}
-                setTomlContent={props.setTomlContent}
-                parseError={props.parseError}
-                parsing={props.parsing}
-                handleFileUpload={props.handleFileUpload}
-                handleParse={props.handleParse}
-              />
-            )}
+        {step === 1 && (
+          <Step1
+            tomlContent={props.tomlContent}
+            setTomlContent={props.setTomlContent}
+            parseError={props.parseError}
+            parsing={props.parsing}
+            handleFileUpload={props.handleFileUpload}
+            handleParse={props.handleParse}
+          />
+        )}
 
-            {step === 2 && (
-              <Step2
-                preview={props.preview}
-                serverName={props.serverName}
-                setServerName={props.setServerName}
-                importServer={props.importServer}
-                setImportServer={props.setImportServer}
-                overwriteServer={props.overwriteServer}
-                setOverwriteServer={props.setOverwriteServer}
-                proxySelections={props.proxySelections}
-                updateProxySelection={props.updateProxySelection}
-                selectAllProxies={props.selectAllProxies}
-                selectedProxiesCount={props.selectedProxiesCount}
-                importVisitors={props.importVisitors}
-                setImportVisitors={props.setImportVisitors}
-                overwriteVisitors={props.overwriteVisitors}
-                setOverwriteVisitors={props.setOverwriteVisitors}
-                visitorCount={props.visitorCount}
-                importing={props.importing}
-                handleExecute={props.handleExecute}
-                goBack={props.goBack}
-              />
-            )}
+        {step === 2 && (
+          <Step2
+            preview={props.preview}
+            serverName={props.serverName}
+            setServerName={props.setServerName}
+            importServer={props.importServer}
+            setImportServer={props.setImportServer}
+            overwriteServer={props.overwriteServer}
+            setOverwriteServer={props.setOverwriteServer}
+            proxySelections={props.proxySelections}
+            updateProxySelection={props.updateProxySelection}
+            selectAllProxies={props.selectAllProxies}
+            selectedProxiesCount={props.selectedProxiesCount}
+            importVisitors={props.importVisitors}
+            setImportVisitors={props.setImportVisitors}
+            overwriteVisitors={props.overwriteVisitors}
+            setOverwriteVisitors={props.setOverwriteVisitors}
+          />
+        )}
 
-            {step === 3 && <Step3 result={props.result} handleReset={props.handleReset} />}
-          </Box>
-        </Card>
+        {step === 3 && <Step3 result={props.result} handleReset={props.handleReset} />}
       </motion.div>
-    </Flex>
+
+      {step === 2 && props.preview && (
+        <div className="form-actions">
+          <Flex justify="between" align="center" gap="3" style={{ width: "100%" }}>
+            <Button variant="soft" color="gray" size="2" onClick={props.goBack}>
+              <Icon icon="lucide:arrow-left" width="14" height="14" />
+              {t("common.back")}
+            </Button>
+            <Button
+              size="2"
+              onClick={props.handleExecute}
+              disabled={
+                props.importing ||
+                (!props.importServer &&
+                  props.selectedProxiesCount === 0 &&
+                  !(props.importVisitors && props.visitorCount > 0))
+              }
+            >
+              {props.importing ? (
+                <Icon icon="lucide:loader-2" width="14" height="14" className="animate-spin" />
+              ) : (
+                <Icon icon="lucide:download" width="14" height="14" />
+              )}
+              {props.importing ? t("import.importing") : t("import.confirmImport")}
+            </Button>
+          </Flex>
+        </div>
+      )}
+    </div>
   );
 }

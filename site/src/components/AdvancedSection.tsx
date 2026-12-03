@@ -9,12 +9,14 @@ export function AdvancedSection({
   children,
   defaultOpen = false,
   invalid = false,
+  hideIcon = false,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   defaultOpen?: boolean;
   invalid?: boolean;
+  hideIcon?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -24,9 +26,11 @@ export function AdvancedSection({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="advanced-section__summary">
-        <span className="advanced-section__icon" aria-hidden="true">
-          <Icon icon="lucide:sliders-horizontal" width="18" height="18" />
-        </span>
+        {!hideIcon && (
+          <span className="advanced-section__icon" aria-hidden="true">
+            <Icon icon="lucide:sliders-horizontal" width="18" height="18" />
+          </span>
+        )}
         <span className="min-w-0 flex-1">
           <Text as="div" size="3" weight="bold">
             {title}

@@ -1,5 +1,5 @@
 import { Icon } from "@iconify/react/offline";
-import { Badge, Button, Callout, Card, Flex, Table, Text } from "@radix-ui/themes";
+import { Badge, Button, Callout, Card, Flex, IconButton, Popover, Table, Text } from "@radix-ui/themes";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -67,7 +67,13 @@ export function VisitorsView({
   const actions = (visitor: Visitor) => (
     <MoreActions
       name={visitor.name}
+      disabled={togglingIds.has(visitor.id)}
       actions={[
+        {
+          label: visitor.status === "enabled" ? t("proxy.disableAction") : t("proxy.enableAction"),
+          icon: visitor.status === "enabled" ? "lucide:power-off" : "lucide:power",
+          onSelect: () => void handleToggle(visitor),
+        },
         {
           label: t("common.edit"),
           icon: "lucide:pencil",
@@ -135,15 +141,37 @@ export function VisitorsView({
           </Button>
         }
       />
-      <Callout.Root size="1" color="gray" variant="surface">
-        <Callout.Icon>
-          <Icon icon="lucide:info" width="15" height="15" />
-        </Callout.Icon>
-        <Callout.Text>{t("visitor.explain")}</Callout.Text>
-      </Callout.Root>
+      {!loading && visitors.length === 0 && !search && (
+        <Callout.Root size="1" color="gray" variant="surface">
+          <Callout.Icon>
+            <Icon icon="lucide:info" width="15" height="15" />
+          </Callout.Icon>
+          <Callout.Text>{t("visitor.explain")}</Callout.Text>
+        </Callout.Root>
+      )}
       <Card size="2" className="resource-panel">
         <ResourceListToolbar
           title={t("visitor.allVisitors")}
+          help={
+            <Popover.Root>
+              <Popover.Trigger>
+                <IconButton
+                  size="1"
+                  variant="ghost"
+                  color="gray"
+                  aria-label={t("visitor.help")}
+                  title={t("visitor.explain")}
+                >
+                  <Icon icon="lucide:help-circle" width="15" height="15" />
+                </IconButton>
+              </Popover.Trigger>
+              <Popover.Content maxWidth="340px" size="1">
+                <Text size="1" color="gray" as="p">
+                  {t("visitor.explain")}
+                </Text>
+              </Popover.Content>
+            </Popover.Root>
+          }
           actions={
             <RefreshButton
               onClick={refreshVisitors}

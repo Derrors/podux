@@ -6,6 +6,7 @@ import i18n from "../../../i18n";
 import pb from "../../../lib/pocketbase";
 import { apiGet } from "../../../lib/api";
 import { notifyError } from "../../../lib/notify";
+import { scrollToFirstFormError } from "../../../lib/formScroll";
 import { fieldErrors } from "../../../lib/fieldErrors";
 import { REGEX } from "../../../lib/regex";
 import { SECRET_PROXY_TYPES, proxyRuntimeName, type Proxy } from "../../../types/proxy";
@@ -182,7 +183,12 @@ export function useVisitorForm() {
       if (!data.bindPort) next.bindPort = t("proxy.errorRequired");
       else if (!REGEX.PORT.test(data.bindPort)) next.bindPort = t("proxy.errorInvalidPort");
     }
-    if (data.fallbackTimeoutMs && !/^[1-9][0-9]{0,5}$/.test(data.fallbackTimeoutMs)) {
+    if (
+      data.type === "xtcp" &&
+      data.fallbackTo &&
+      data.fallbackTimeoutMs &&
+      !/^[1-9][0-9]{0,5}$/.test(data.fallbackTimeoutMs)
+    ) {
       next.fallbackTimeoutMs = t("proxy.errorPositiveInteger");
     }
     setErrors(next);
@@ -191,7 +197,25 @@ export function useVisitorForm() {
 
   const handleChange = (field: keyof VisitorFormData, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setErrors((prev) => {
+      const next: Errors = { ...prev, [field]: undefined };
+      if (field === "type") {
+        if (value !== "xtcp") {
+          next.fallbackTo = undefined;
+          next.fallbackTimeoutMs = undefined;
+        }
+        if (value === "stcp" && formData.noBind) {
+          next.bindPort = undefined;
+        }
+      }
+      if (field === "noBind" && value === true) {
+        next.bindPort = undefined;
+      }
+      if (field === "fallbackTo" && !value) {
+        next.fallbackTimeoutMs = undefined;
+      }
+      return next;
+    });
   };
 
   /** Fills the target, key, type and server from a proxy managed by Podux. */
@@ -211,7 +235,10 @@ export function useVisitorForm() {
 
   const handleSubmit = async () => {
     const data = { ...formData, serverName: formData.serverName.trim(), secretKey: formData.secretKey.trim() };
-    if (!validate(data)) return;
+    if (!validate(data)) {
+      scrollToFirstFormError();
+      return;
+    }
 
     const payload = {
       serverId: data.serverId,
@@ -249,6 +276,7 @@ export function useVisitorForm() {
       if (first) {
         setErrors((prev) => ({ ...prev, ...mapped }));
         toast.error(t("visitor.saveFailed"), { description: first });
+        scrollToFirstFormError();
       } else {
         notifyError(t("visitor.saveFailed"), err);
       }

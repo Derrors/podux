@@ -6,10 +6,12 @@ import { toast } from "sonner";
 import i18n from "../../i18n";
 import { apiFetch, apiGet, apiPost, apiPut } from "../../lib/api";
 import { notifyError } from "../../lib/notify";
-import { formatBytes } from "../../lib/format";
+import { formatBytes, formatDateTime } from "../../lib/format";
 import { RestoreTimeoutError, waitForRestore, type RestoreJob } from "../../lib/restoreJob";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { FormItem } from "../../components/FormItem";
 import { ConfirmDeleteDialog } from "../../components/ConfirmDeleteDialog";
+import { MoreActions } from "../../components/MoreActions";
 
 interface BackupInfo {
   name: string;
@@ -30,7 +32,8 @@ const presetOf = (cron: string) => Object.entries(PRESETS).find(([, c]) => c ===
 const BASE = "/api/system/backups";
 
 export function BackupSettings() {
-  const { t } = useTranslation();
+  const { t, i18n: i18nInstance } = useTranslation();
+  const isMobile = useMediaQuery("(max-width: 760px)");
   const [backups, setBackups] = useState<BackupInfo[] | null>(null);
   const [schedule, setSchedule] = useState<Schedule>({ cron: "", keep: 7 });
   const [preset, setPreset] = useState("off");
@@ -160,58 +163,62 @@ export function BackupSettings() {
 
       <Separator size="4" />
 
-      <Box>
+      <Box className="settings-form-narrow">
         <Text size="3" weight="bold" mb="3" style={{ display: "block" }}>
           {t("backup.schedule")}
         </Text>
-        <Flex gap="3" wrap="wrap" align="end">
-          <FormItem label={t("backup.frequency")}>
-            <Select.Root
-              value={preset}
-              onValueChange={(v) => {
-                setPreset(v);
-                if (v !== "custom") setSchedule((s) => ({ ...s, cron: PRESETS[v] }));
-              }}
-            >
-              <Select.Trigger style={{ minWidth: 180 }} />
-              <Select.Content>
-                {["off", "daily", "weekly", "custom"].map((p) => (
-                  <Select.Item key={p} value={p}>
-                    {t(`backup.preset.${p}`)}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
-          </FormItem>
-          {preset === "custom" && (
-            <FormItem label={t("backup.cron")}>
-              <TextField.Root
-                className="font-mono"
-                placeholder="0 3 * * *"
-                value={schedule.cron}
-                onChange={(e) => setSchedule((s) => ({ ...s, cron: e.target.value }))}
-              />
+        <Flex direction="column" gap="3" align="start">
+          <Flex gap="3" wrap="wrap" align="end">
+            <FormItem label={t("backup.frequency")}>
+              <Select.Root
+                value={preset}
+                onValueChange={(v) => {
+                  setPreset(v);
+                  if (v !== "custom") setSchedule((s) => ({ ...s, cron: PRESETS[v] }));
+                }}
+              >
+                <Select.Trigger style={{ minWidth: 180 }} />
+                <Select.Content>
+                  {["off", "daily", "weekly", "custom"].map((p) => (
+                    <Select.Item key={p} value={p}>
+                      {t(`backup.preset.${p}`)}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
             </FormItem>
-          )}
-          {preset !== "off" && (
-            <FormItem label={t("backup.keep")}>
-              <TextField.Root
-                type="number"
-                min="1"
-                style={{ width: 100 }}
-                value={String(schedule.keep)}
-                onChange={(e) => setSchedule((s) => ({ ...s, keep: Math.max(1, parseInt(e.target.value) || 1) }))}
-              />
-            </FormItem>
-          )}
-          <Button onClick={saveSchedule} disabled={busy === "schedule"}>
+            {preset === "custom" && (
+              <FormItem label={t("backup.cron")}>
+                <TextField.Root
+                  className="font-mono"
+                  placeholder="0 3 * * *"
+                  value={schedule.cron}
+                  onChange={(e) => setSchedule((s) => ({ ...s, cron: e.target.value }))}
+                />
+              </FormItem>
+            )}
+            {preset !== "off" && (
+              <FormItem label={t("backup.keep")}>
+                <TextField.Root
+                  type="number"
+                  min="1"
+                  style={{ width: 100 }}
+                  value={String(schedule.keep)}
+                  onChange={(e) =>
+                    setSchedule((s) => ({ ...s, keep: Math.max(1, parseInt(e.target.value) || 1) }))
+                  }
+                />
+              </FormItem>
+            )}
+          </Flex>
+          <Text size="1" color="gray" as="p">
+            {t("backup.scheduleDesc")}
+          </Text>
+          <Button variant="soft" onClick={saveSchedule} disabled={busy === "schedule"}>
             <Icon icon="lucide:check" width="16" height="16" />
             {t("settings.saveChanges")}
           </Button>
         </Flex>
-        <Text size="1" color="gray" mt="2" as="p">
-          {t("backup.scheduleDesc")}
-        </Text>
       </Box>
 
       <Separator size="4" />
@@ -220,7 +227,7 @@ export function BackupSettings() {
         <Text size="3" weight="bold">
           {t("backup.list")}
         </Text>
-        <Flex gap="2">
+        <Flex gap="2" wrap="wrap">
           <input
             ref={fileRef}
             type="file"
@@ -251,6 +258,60 @@ export function BackupSettings() {
         <Text size="2" color="gray">
           {t("backup.empty")}
         </Text>
+      ) : isMobile ? (
+        <div className="settings-mobile-cards">
+          {backups.map((b) => (
+            <div key={b.name} className="settings-mobile-card">
+              <Flex direction="column" gap="2">
+                <Flex align="center" gap="2" wrap="wrap">
+                  <Text size="2" weight="medium" className="font-mono break-all">
+                    {b.name}
+                  </Text>
+                  {b.auto && (
+                    <Badge size="1" variant="soft">
+                      {t("backup.auto")}
+                    </Badge>
+                  )}
+                </Flex>
+                <Text size="1" color="gray" className="tabular-nums">
+                  {formatBytes(b.size)} · {formatDateTime(b.modified, i18nInstance.language)}
+                </Text>
+                <Flex gap="2" wrap="wrap" mt="1">
+                  <Button
+                    size="1"
+                    variant="soft"
+                    color="gray"
+                    disabled={busy !== null}
+                    onClick={() => download(b.name)}
+                  >
+                    <Icon icon="lucide:download" width="14" height="14" />
+                    {t("backup.download")}
+                  </Button>
+                  <Button
+                    size="1"
+                    variant="soft"
+                    color="orange"
+                    disabled={busy !== null}
+                    onClick={() => setRestoreName(b.name)}
+                  >
+                    <Icon icon="lucide:history" width="14" height="14" />
+                    {t("backup.restore")}
+                  </Button>
+                  <Button
+                    size="1"
+                    variant="soft"
+                    color="red"
+                    disabled={busy !== null}
+                    onClick={() => setDeleteName(b.name)}
+                  >
+                    <Icon icon="lucide:trash-2" width="14" height="14" />
+                    {t("common.delete")}
+                  </Button>
+                </Flex>
+              </Flex>
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <Table.Root variant="surface" size="1">
@@ -277,22 +338,39 @@ export function BackupSettings() {
                       )}
                     </Flex>
                   </Table.Cell>
-                  <Table.Cell>{formatBytes(b.size)}</Table.Cell>
-                  <Table.Cell>{new Date(b.modified).toLocaleString()}</Table.Cell>
+                  <Table.Cell className="tabular-nums">{formatBytes(b.size)}</Table.Cell>
+                  <Table.Cell className="tabular-nums">
+                    {formatDateTime(b.modified, i18nInstance.language)}
+                  </Table.Cell>
                   <Table.Cell>
-                    <Flex gap="2">
-                      <Button size="1" variant="soft" disabled={busy !== null} onClick={() => download(b.name)}>
+                    <Flex gap="2" align="center">
+                      <Button
+                        size="1"
+                        variant="soft"
+                        color="gray"
+                        disabled={busy !== null}
+                        onClick={() => download(b.name)}
+                      >
                         <Icon icon="lucide:download" width="14" height="14" />
                         {t("backup.download")}
                       </Button>
-                      <Button size="1" variant="soft" color="orange" disabled={busy !== null} onClick={() => setRestoreName(b.name)}>
-                        <Icon icon="lucide:history" width="14" height="14" />
-                        {t("backup.restore")}
-                      </Button>
-                      <Button size="1" variant="soft" color="red" disabled={busy !== null} onClick={() => setDeleteName(b.name)}>
-                        <Icon icon="lucide:trash-2" width="14" height="14" />
-                        {t("common.delete")}
-                      </Button>
+                      <MoreActions
+                        name={b.name}
+                        disabled={busy !== null}
+                        actions={[
+                          {
+                            label: t("backup.restore"),
+                            icon: "lucide:history",
+                            onSelect: () => setRestoreName(b.name),
+                          },
+                          {
+                            label: t("common.delete"),
+                            icon: "lucide:trash-2",
+                            danger: true,
+                            onSelect: () => setDeleteName(b.name),
+                          },
+                        ]}
+                      />
                     </Flex>
                   </Table.Cell>
                 </Table.Row>

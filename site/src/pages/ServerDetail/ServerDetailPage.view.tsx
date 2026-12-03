@@ -14,7 +14,7 @@ import { RefreshButton } from "../../components/RefreshButton";
 import { ExportConfigDialog } from "../../components/ExportConfigDialog";
 import { ConfirmDeleteDialog } from "../../components/ConfirmDeleteDialog";
 import { ServerProxyList } from "../../components/ServerProxyList";
-import { formatBytes } from "../../lib/format";
+import { formatBytes, formatDateTime } from "../../lib/format";
 import { AdvancedSection } from "../../components/AdvancedSection";
 import { Reveal } from "../../components/Reveal";
 import { useDelayedMount } from "../../hooks/useDelayedMount";
@@ -35,7 +35,7 @@ export function ServerDetailView({
   proxyStatuses,
   frps,
 }: ServerDetailViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const mounted = useDelayedMount();
   const [deleteProxyId, setDeleteProxyId] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export function ServerDetailView({
           {t("server.failedToLoad")}
         </Heading>
         <Text color="gray">{error}</Text>
-        <Button variant="soft" onClick={() => navigate("/servers")}>
+        <Button variant="soft" color="gray" onClick={() => navigate("/servers")}>
           {t("server.backToServers")}
         </Button>
       </Flex>
@@ -81,7 +81,7 @@ export function ServerDetailView({
             {server.bootStatus === "running" ? (
               <Button
                 size="2"
-                color="red"
+                color="gray"
                 variant="soft"
                 onClick={handleStop}
                 disabled={actionLoading}
@@ -113,14 +113,14 @@ export function ServerDetailView({
         }
       />
 
-      <Grid columns={{ initial: "1", md: "2" }} gap="4">
+      <div className="server-detail__overview">
         {/* Basic Info Card */}
         <Reveal visible={mounted} delay={0.1}>
           <Card size="3">
             <Flex direction="column" gap="4">
               <Heading size="4">{t("server.basicInformation")}</Heading>
 
-              <Grid columns={{ initial: "1", md: "2" }} gap="4">
+              <Grid columns={{ initial: "1", sm: "2" }} gap="4">
                 <Box>
                   <Text size="2" color="gray">
                     {t("server.hostAddress")}
@@ -133,7 +133,7 @@ export function ServerDetailView({
                   <Text size="2" color="gray">
                     {t("server.port")}
                   </Text>
-                  <Text as="div" size="3" weight="medium">
+                  <Text as="div" size="3" weight="medium" style={{ fontVariantNumeric: "tabular-nums" }}>
                     {server.serverPort}
                   </Text>
                 </Box>
@@ -176,16 +176,16 @@ export function ServerDetailView({
                   <Text size="2" color="gray">
                     {t("server.createdAt")}
                   </Text>
-                  <Text as="div" size="3">
-                    {new Date(server.created).toLocaleString()}
+                  <Text as="div" size="2" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatDateTime(server.created, i18n.language)}
                   </Text>
                 </Box>
                 <Box>
                   <Text size="2" color="gray">
                     {t("server.lastUpdated")}
                   </Text>
-                  <Text as="div" size="3">
-                    {new Date(server.updated).toLocaleString()}
+                  <Text as="div" size="2" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatDateTime(server.updated, i18n.language)}
                   </Text>
                 </Box>
               </Grid>
@@ -195,27 +195,29 @@ export function ServerDetailView({
 
         {/* Configuration Summary */}
         <Reveal visible={mounted} delay={0.2}>
-          <Card size="3" style={{ height: "100%" }}>
+          <Card size="3">
             <Flex direction="column" gap="4">
               <Heading size="4">{t("server.configuration")}</Heading>
               <Box>
                 <Text size="2" color="gray">
                   {t("common.description")}
                 </Text>
-                <Text as="div" size="3">
+                <Text as="div" size="3" mt="1">
                   {server.description || t("server.noDescription")}
                 </Text>
               </Box>
 
               {server.transport?.tls?.enable && (
-                <Flex align="center" gap="2">
+                <Box>
                   <Text size="2" color="gray">
                     {t("server.tls")}
                   </Text>
-                  <Badge color="blue" variant="soft">
-                    {t("server.enabled")}
-                  </Badge>
-                </Flex>
+                  <Box mt="1">
+                    <Badge color="blue" variant="soft">
+                      {t("server.enabled")}
+                    </Badge>
+                  </Box>
+                </Box>
               )}
 
               {server.transport?.proxyURL && (
@@ -223,7 +225,7 @@ export function ServerDetailView({
                   <Text size="2" color="gray">
                     {t("server.proxyURL")}
                   </Text>
-                  <Text as="div" size="3" style={{ wordBreak: "break-all" }}>
+                  <Text as="div" size="3" mt="1" style={{ wordBreak: "break-all" }}>
                     {server.transport.proxyURL}
                   </Text>
                 </Box>
@@ -231,7 +233,7 @@ export function ServerDetailView({
             </Flex>
           </Card>
         </Reveal>
-      </Grid>
+      </div>
 
       {/* frps dashboard */}
       {frps?.configured && (
@@ -300,13 +302,13 @@ export function ServerDetailView({
             <Heading size="4">{t("proxy.title")}</Heading>
             <Flex gap="2">
               <RefreshButton
-                size="1"
+                size="2"
                 onClick={refresh}
                 refreshing={refreshing}
                 label={t("proxy.refresh")}
               />
-              <Button size="1" onClick={() => navigate(`/proxies/new?serverId=${serverId}`)}>
-                <Icon icon="lucide:plus" width="14" height="14" />
+              <Button size="2" onClick={() => navigate(`/proxies/new?serverId=${serverId}`)}>
+                <Icon icon="lucide:plus" width="15" height="15" />
                 {t("proxy.addProxy")}
               </Button>
             </Flex>
@@ -326,7 +328,11 @@ export function ServerDetailView({
 
       {/* Logs Section */}
       <Reveal visible={mounted} delay={0.3}>
-        <AdvancedSection title={t("server.connectionLogs")} description={t("server.viewLogsDesc")}>
+        <AdvancedSection
+          title={t("server.connectionLogs")}
+          description={t("server.viewLogsDesc")}
+          hideIcon
+        >
           <ServerLogViewer serverId={serverId} />
         </AdvancedSection>
       </Reveal>

@@ -3,7 +3,7 @@ import { Badge, Flex, Text, Tooltip } from "@radix-ui/themes";
 import { Icon } from "@iconify/react/offline";
 import { useTranslation } from "react-i18next";
 import type { ProxyStatus } from "../hooks/useProxyStatus";
-import { formatBytes, formatDuration } from "../lib/format";
+import { formatBytes, formatDateTime, formatDuration } from "../lib/format";
 import { msUntil } from "../pages/Proxies/ProxyFormPage/proxyOptions";
 import { TrafficDialog } from "./TrafficDialog";
 
@@ -70,11 +70,11 @@ export function ProxyHealth({ proxyId, proxyName, status, probeDisabled = false 
 
 /** "Expires in 2h" badge for a temporary proxy; nothing when it doesn't expire. */
 export function ExpiryBadge({ expiresAt }: { expiresAt?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const left = msUntil(expiresAt);
   if (left === null) return null;
   return (
-    <Tooltip content={new Date(expiresAt!.replace(" ", "T")).toLocaleString()}>
+    <Tooltip content={formatDateTime(expiresAt, i18n.language)}>
       <Badge color="amber" variant="soft" size="1">
         <Icon icon="lucide:timer" width="11" height="11" />
         {left > 0 ? t("proxy.expiresIn", { time: formatDuration(left) }) : t("proxy.expiring")}

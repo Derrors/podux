@@ -56,6 +56,9 @@ export function useVisitors() {
     await runMutation(async () => {
       try {
         await pb.collection("fh_visitors").update(visitor.id, { status: newStatus });
+        toast.success(
+          t(newStatus === "enabled" ? "visitor.statusEnabledSuccess" : "visitor.statusDisabledSuccess")
+        );
       } catch (err) {
         setStatus(visitor.id, visitor.status);
         // Enabling can collide with another visitor's local port; say which.

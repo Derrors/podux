@@ -91,11 +91,19 @@ export function OidcFields({ auth, errors, onChange }: { auth: Auth; errors: Rec
           onChange={(e) => onChange("oidcClientSecret", e.target.value)}
         >
           <TextField.Slot side="right">
-            <Icon
-              icon={showSecret ? "lucide:eye-off" : "lucide:eye"}
-              className="cursor-pointer"
+            <IconButton
+              type="button"
+              size="1"
+              variant="ghost"
+              color="gray"
               onClick={() => setShowSecret(!showSecret)}
-            />
+              aria-label={t(showSecret ? "common.hideValue" : "common.showValue", {
+                field: t("server.clientSecret"),
+              })}
+              aria-pressed={showSecret}
+            >
+              <Icon icon={showSecret ? "lucide:eye-off" : "lucide:eye"} width="14" height="14" />
+            </IconButton>
           </TextField.Slot>
         </TextField.Root>
       </FormItem>

@@ -5,6 +5,7 @@ import i18n from "../../../i18n";
 import pb from "../../../lib/pocketbase";
 import { apiGet } from "../../../lib/api";
 import { notifyError } from "../../../lib/notify";
+import { scrollToFirstFormError } from "../../../lib/formScroll";
 import { toast } from "sonner";
 import { REGEX } from "../../../lib/regex";
 import { fieldErrors } from "../../../lib/fieldErrors";
@@ -274,9 +275,42 @@ export function useProxyForm() {
       }
       return next;
     });
-    if (typeof value === "string") validateField(field, value);
-    if (Array.isArray(value) && field === "customDomains") {
-      setErrors((prev) => ({ ...prev, customDomains: undefined }));
+    if (field === "type" && typeof value === "string") {
+      const nextIsHttp = DOMAIN_TYPES.includes(value);
+      const nextIsSecret = isSecretProxyType(value);
+      setErrors((prev) => ({
+        ...prev,
+        type: undefined,
+        ...(nextIsHttp || nextIsSecret ? { remotePort: undefined } : {}),
+        ...(!nextIsHttp ? { subdomain: undefined, customDomains: undefined } : {}),
+        ...(!nextIsSecret ? { secretKey: undefined } : {}),
+        options: undefined,
+        plugin: undefined,
+      }));
+    } else if (field === "healthCheckType" && typeof value === "string") {
+      setErrors((prev) => ({
+        ...prev,
+        healthCheckType: undefined,
+        ...(value !== "http" ? { healthCheckPath: undefined } : {}),
+        ...(!value
+          ? {
+              healthCheckInterval: undefined,
+              healthCheckTimeout: undefined,
+              healthCheckMaxFailed: undefined,
+            }
+          : {}),
+      }));
+    } else if (field === "expiryChoice" && value !== "custom") {
+      setErrors((prev) => ({ ...prev, expiryChoice: undefined, expiryCustom: undefined }));
+    } else if (typeof value === "string") {
+      validateField(field, value);
+    } else if (Array.isArray(value) && field === "customDomains") {
+      const hasCustomDomain = value.some((d) => d.trim().length > 0);
+      setErrors((prev) => ({
+        ...prev,
+        customDomains: undefined,
+        ...(hasCustomDomain && !formData.subdomain.trim() ? { subdomain: undefined } : {}),
+      }));
     }
   };
 
@@ -296,7 +330,21 @@ export function useProxyForm() {
       }
       return { ...prev, plugin };
     });
-    setErrors((prev) => ({ ...prev, plugin: undefined }));
+    setErrors((prev) => ({
+      ...prev,
+      plugin: undefined,
+      ...(patch.enabled
+        ? {
+            localIp: undefined,
+            localPort: undefined,
+            remotePort: undefined,
+            healthCheckPath: undefined,
+            healthCheckInterval: undefined,
+            healthCheckTimeout: undefined,
+            healthCheckMaxFailed: undefined,
+          }
+        : {}),
+    }));
   };
 
   const validate = (data: ProxyFormData): boolean => {
@@ -374,7 +422,10 @@ export function useProxyForm() {
       subdomain: formData.subdomain.trim(),
       customDomains: formData.customDomains.map((d) => d.trim()).filter(Boolean),
     };
-    if (!validate(data)) return;
+    if (!validate(data)) {
+      scrollToFirstFormError();
+      return;
+    }
 
     const plugin = pluginToRecord(data.plugin, loadedPlugin.current);
 
@@ -448,6 +499,7 @@ export function useProxyForm() {
       if (first) {
         setErrors((prev) => ({ ...prev, ...mapped }));
         toast.error(t("proxy.saveFailed"), { description: first });
+        scrollToFirstFormError();
       } else {
         notifyError(t("proxy.saveFailed"), err);
       }
